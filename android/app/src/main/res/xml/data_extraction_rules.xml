@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31): what cloud backup and a phone-to-phone transfer may
+     copy. Shared preferences are left out because flutter_secure_storage
+     keeps its data there, under several file names, encrypted with a
+     Keystore key that is NOT copied: restored on another phone it cannot be
+     read (`InvalidKeyException: Failed to unwrap key`). The app's own small
+     preferences (language, onboarding flag) go with them; files and
+     databases are still backed up. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

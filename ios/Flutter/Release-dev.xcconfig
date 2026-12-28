@@ -1,0 +1,9 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release-dev.xcconfig"
+#include "Generated.xcconfig"
+
+FLUTTER_TARGET=lib/main_dev.dart
+FLUTTER_BUILD_MODE=release
+ASSET_PREFIX=dev
+BUNDLE_NAME=(DEV) Base App
+BUNDLE_DISPLAY_NAME=(DEV) Base App
+PRODUCT_BUNDLE_IDENTIFIER=com.example.baseApp.dev

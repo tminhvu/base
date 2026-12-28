@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MERGE these <color> entries into your existing res/values/colors.xml.
+     Do NOT add a duplicate <resources> root if you already have one — copy
+     only the <color> lines you are missing. These are the only colors the
+     ported ad layouts reference. Values are generic (no brand secrets) and
+     may be re-themed freely. -->
+<resources>
+    <!-- Accent used by ad badges / install button placeholders. -->
+    <color name="primary">#3288F9</color>
+    <!-- Headline text color. -->
+    <color name="brown">#3288F9</color>
+    <!-- Ad body / advertiser text color. -->
+    <color name="blackad">#969696</color>
+    <!-- Text color on the install button + "Ad" badge. -->
+    <color name="btnColor">#ffffff</color>
+    <!-- Fully transparent (used by hidden advertiser TextViews). -->
+    <color name="transparent">#00000000</color>
+</resources>

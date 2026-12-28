@@ -1,0 +1,22 @@
+// MERGE into android/build.gradle.kts
+//
+// Core AdMob (play-services-ads) is served from `google()` (Google's Maven),
+// which a standard Flutter project already declares. So for the core ads
+// layer there is normally NOTHING to add here.
+//
+// The repository entries below are ONLY needed if you enable optional
+// mediation adapters (Mintegral / Pangle / IronSource) in
+// app_build_gradle.kts.snippet. Add them inside your existing
+// `allprojects { repositories { ... } }` block. Otherwise SKIP this file.
+
+allprojects {
+    repositories {
+        google()        // already present in a standard Flutter project
+        mavenCentral()   // already present in a standard Flutter project
+
+        // --- OPTIONAL: only if you enable the matching mediation adapter ---
+        // maven { url = uri("https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_oversea") }
+        // maven { url = uri("https://artifact.bytedance.com/repository/pangle/") }
+        // maven { url = uri("https://android-sdk.is.com/") }
+    }
+}

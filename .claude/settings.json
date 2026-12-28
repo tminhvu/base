@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(flutter analyze)",
+      "Bash(flutter analyze:*)",
+      "Bash(flutter test)",
+      "Bash(flutter test:*)",
+      "Bash(flutter pub get)",
+      "Bash(flutter pub upgrade)",
+      "Bash(flutter pub upgrade:*)",
+      "Bash(flutter pub outdated)",
+      "Bash(flutter pub outdated:*)",
+      "Bash(flutter pub deps)",
+      "Bash(flutter pub deps:*)",
+      "Bash(flutter pub run:*)",
+      "Bash(flutter pub add:*)",
+      "Bash(flutter pub remove:*)",
+      "Bash(flutter gen-l10n)",
+      "Bash(flutter clean)",
+      "Bash(flutter doctor)",
+      "Bash(flutter doctor:*)",
+      "Bash(flutter devices)",
+      "Bash(flutter --version)",
+      "Bash(dart format:*)",
+      "Bash(dart analyze)",
+      "Bash(dart analyze:*)",
+      "Bash(dart pub get)",
+      "Bash(dart pub upgrade)",
+      "Bash(dart pub upgrade:*)",
+      "Bash(dart run build_runner build)",
+      "Bash(dart run build_runner build:*)",
+      "Bash(dart run build_runner watch)",
+      "Bash(dart run build_runner watch:*)",
+      "Bash(dart run build_runner clean)",
+      "Bash(dart run flutter_launcher_icons)",
+      "Bash(dart fix --dry-run)",
+      "Bash(dart --version)",
+      "Bash(git status)",
+      "Bash(git status:*)",
+      "Bash(git diff)",
+      "Bash(git diff:*)",
+      "Bash(git log)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch)",
+      "Bash(git branch:*)",
+      "Bash(git switch:*)",
+      "Bash(git fetch)",
+      "Bash(git fetch:*)",
+      "Bash(git stash list)",
+      "Bash(git remote -v)",
+      "Bash(ls)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(mkdir:*)",
+      "Bash(pwd)",
+      "Bash(which:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(rm -fr:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git checkout -- .)",
+      "Bash(git clean -fd:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/key.properties)",
+      "Read(**/*.p8)",
+      "Read(**/*.p12)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-dart.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

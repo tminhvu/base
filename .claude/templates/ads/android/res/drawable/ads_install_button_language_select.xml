@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER. The reference project shipped a branded PNG
+     `ads_install_button_language_select.png` (business/brand asset, NOT
+     copied). Neutral rounded-rectangle button background. Replace if desired. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/primary" />
+    <corners android:radius="40dp" />
+</shape>

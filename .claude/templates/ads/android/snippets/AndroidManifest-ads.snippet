@@ -1,0 +1,41 @@
+<!-- MERGE into android/app/src/main/AndroidManifest.xml -->
+<!--
+  Add the items below into your existing AndroidManifest.xml. Do NOT paste a
+  second <manifest> / <application> root — merge each element into the ones
+  you already have.
+
+  Replace {{ADMOB_ANDROID_APP_ID}} with YOUR real AdMob App ID
+  (format: ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY).
+  Until you have one, the Google official SAMPLE/TEST App ID is used below so
+  the app still builds and shows test ads:
+      ca-app-pub-3940256099942544~3347511713
+  NEVER ship a real production App ID in a template/sample build.
+-->
+
+<!-- 1) Permissions: direct children of <manifest>, OUTSIDE <application>. -->
+<!--    INTERNET is required to fetch ads. AD_ID is required on Android 13+ -->
+<!--    for the advertising ID (declare it unless you opt out of ads ID). -->
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+<!-- 2) Inside <application>: the AdMob App ID meta-data (REQUIRED). -->
+<!--    Without this the Google Mobile Ads SDK crashes on init. -->
+<meta-data
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="{{ADMOB_ANDROID_APP_ID}}" />
+<!-- Default placeholder = Google official test App ID:
+     android:value="ca-app-pub-3940256099942544~3347511713" -->
+
+<!-- 3) OPTIONAL inside <application>: defer ad SDK init / measurement until -->
+<!--    you call MobileAds.initialize() (good for consent-gated startup). -->
+<meta-data
+    android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+    android:value="true" />
+<meta-data
+    android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+    android:value="true" />
+
+<!-- No ads-specific <activity> or <provider> is required: the Google Mobile
+     Ads SDK and the flutter google_mobile_ads plugin register their own
+     components via manifest merge. The reference project declared no extra
+     ads activity/provider. -->

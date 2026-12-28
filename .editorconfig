@@ -1,0 +1,9 @@
+root = true
+
+# Matches .gitattributes: editors write LF so files never arrive as CRLF.
+[*]
+end_of_line = lf
+charset = utf-8
+
+[*.{bat,cmd}]
+end_of_line = crlf

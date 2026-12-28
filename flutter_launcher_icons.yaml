@@ -1,0 +1,16 @@
+# flutter_launcher_icons.yaml
+# Generate launcher icons:  dart run flutter_launcher_icons
+# Put a 1024x1024 PNG at the path below before running.
+flutter_launcher_icons:
+  image_path: "assets/icons/app_icon.png"
+
+  android: true
+  image_path_android: "assets/icons/app_icon.png"
+  min_sdk_android: 24
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icons/app_icon.png"
+
+  ios: true
+  image_path_ios: "assets/icons/app_icon.png"
+  remove_alpha_ios: true
+

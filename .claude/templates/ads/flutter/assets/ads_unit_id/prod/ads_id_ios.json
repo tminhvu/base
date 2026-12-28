@@ -1,0 +1,17 @@
+{
+  "_comment": "TEMPLATE — iOS PROD ad units. REPLACE every EXAMPLE_* value with YOUR real AdMob ids before release. NEVER ship test ids or placeholders to production. Add one entry under adUnitsConfig per AdMobKeys.adKey. ONE example entry is kept.",
+  "app_id": "EXAMPLE_IOS_APP_ID",
+  "showAllAds": true,
+  "interInterval": 15,
+  "adUnitsConfig": {
+    "native_home": {
+      "adFloors": [
+        {
+          "id": "EXAMPLE_UNIT_ID",
+          "requestPercentage": 100
+        }
+      ],
+      "enable": true
+    }
+  }
+}

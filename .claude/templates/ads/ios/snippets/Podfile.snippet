@@ -1,0 +1,53 @@
+# MERGE into ios/Podfile
+#
+# This snippet adds ONLY the AdMob / Google Mobile Ads dependencies.
+# Do NOT replace your existing Podfile — keep your `platform`, the
+# `flutter_ios_podfile_setup`, `flutter_install_all_ios_pods` line,
+# the `RunnerTests` subtarget and any existing `post_install` block.
+#
+# Notes:
+#   * `google_mobile_ads` (the Flutter plugin) is pulled in automatically
+#     by `flutter_install_all_ios_pods` once you add the Dart package —
+#     you do NOT add a pod line for it here.
+#   * The pods below are OPTIONAL AdMob mediation adapters. Add ONLY the
+#     networks you actually configured in the AdMob console. If you only
+#     use plain AdMob (no mediation), you can skip this entire snippet.
+#   * `use_frameworks!` + `use_modular_headers!` are REQUIRED by the
+#     Google Mobile Ads SDK. If your Podfile does not already have them
+#     inside `target 'Runner'`, add them.
+
+# --- inside `target 'Runner' do` (alongside your existing pods) -------------
+
+  use_frameworks!
+  use_modular_headers!
+
+  # Optional AdMob mediation adapters — keep only the ones you use:
+  # pod 'GoogleMobileAdsMediationFacebook'
+  # pod 'FBAudienceNetwork'
+  # pod 'FBSDKCoreKit'
+  # pod 'GoogleMobileAdsMediationMintegral'
+  # pod 'GoogleMobileAdsMediationPangle'
+  # pod 'GoogleMobileAdsMediationUnity'
+  # pod 'GoogleMobileAdsMediationIronSource'
+  # pod 'GoogleMobileAdsMediationAppLovin'
+  # pod 'IronSourceSDK'
+
+  # Optional — only if you use Adjust attribution coupled with ads
+  # (Google On-Device Measurement variant). Remove if not using Adjust.
+  # pod 'Adjust/AdjustGoogleOdm'
+
+# ---------------------------------------------------------------------------
+
+# OPTIONAL post_install hardening for the Google Mobile Ads SDK.
+# If you already have a `post_install do |installer|` block, MERGE the
+# inner loop body — do not add a second post_install.
+#
+# post_install do |installer|
+#   installer.pods_project.targets.each do |target|
+#     flutter_additional_ios_build_settings(target)
+#     target.build_configurations.each do |config|
+#       # GoogleMobileAds SDK requires iOS 13+; align the deployment target.
+#       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+#     end
+#   end
+# end

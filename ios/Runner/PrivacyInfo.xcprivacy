@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The APP's own privacy manifest. It covers the app's own code only:
+	     Flutter, Firebase and each plugin ship their own manifest, and Xcode
+	     joins them in the privacy report.
+	     TODO(human): review before the first release, and again when the app
+	     adds ads (tracking becomes true, with the ad domains), data it
+	     collects itself, or native code that calls a required-reason API. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

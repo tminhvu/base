@@ -1,0 +1,102 @@
+// MERGE into ios/Runner/AppDelegate.swift
+//
+// Do NOT replace your whole AppDelegate — apply ONLY the marked
+// insertions below into your existing file.
+//
+// Factory id strings registered here MUST match the `factoryId`
+// values passed to NativeAdWidget on the Dart side. Keep them stable.
+
+// =========================================================================
+// 1) IMPORTS — add near the top of AppDelegate.swift, with the others.
+// =========================================================================
+
+import google_mobile_ads
+// Only if you add the optional ATT prompt below:
+import AppTrackingTransparency
+import AdSupport
+
+// =========================================================================
+// 2) Inside `application(_:didFinishLaunchingWithOptions:)`.
+//
+//    Place the factory registration BEFORE
+//    `GeneratedPluginRegistrant.register(with: self)` is NOT required —
+//    in the reference app it is called right AFTER it. The important
+//    ordering rule: register factories before `super.application(...)`
+//    returns. Recommended placement shown below.
+// =========================================================================
+
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+
+    // ... your existing setup (Firebase, mediation consent, etc.) ...
+
+    GeneratedPluginRegistrant.register(with: self)
+
+    // >>> ADS: start the Google Mobile Ads SDK (safe to call once). <<<
+    GADMobileAds.sharedInstance().start(completionHandler: nil)
+
+    // >>> ADS: register all native ad factories. <<<
+    registerAdFactory()
+
+    // ... rest of your existing didFinishLaunchingWithOptions ...
+
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+// =========================================================================
+// 3) Add this method to the AppDelegate class body.
+//
+//    These factory ids are the canonical set from the reference app.
+//    Each MUST stay in sync with the Dart `factoryId` argument.
+// =========================================================================
+
+  private func registerAdFactory() {
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "ExtraNative", nativeAdFactory: ExtractNativeAdFactory(buttonPosition: ButtonPosition.bottom, isSelectLanguage: false))
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "ExtraNative58", nativeAdFactory: ExtractNativeAdFactory(buttonPosition: ButtonPosition.bottom, isSelectLanguage: false, buttonHeight: 55))
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "BottomLargeNative", nativeAdFactory: ExtractNativeAdFactory())
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "TopLargeNative", nativeAdFactory: ExtractNativeAdFactory(buttonPosition: ButtonPosition.top))
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "BottomMediumNative", nativeAdFactory: NormalNativeAdFactory())
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "BottomMediumNative58", nativeAdFactory: NormalNativeAdFactory(buttonHeight: 58))
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "TopMediumNative", nativeAdFactory: NormalNativeAdFactory(buttonPosition: ButtonPosition.top))
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "fullNative", nativeAdFactory: FullNativeAdFactory())
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            self, factoryId: "BottomRecordingMediumNative", nativeAdFactory: RecordingNormalNativeAdFactory())
+        // SmallNativeAdFactory is provided as a template but is not
+        // registered in the reference app. Register it if you use a
+        // compact placement, e.g.:
+        // FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+        //     self, factoryId: "smallNative", nativeAdFactory: SmallNativeAdFactory())
+    }
+
+// =========================================================================
+// 4) OPTIONAL — App Tracking Transparency (ATT) prompt.
+//
+//    The reference app did NOT call ATTrackingManager directly; it relied
+//    on mediation SDKs / the permission_handler plugin and the
+//    NSUserTrackingUsageDescription Info.plist key. If you want the
+//    native iOS ATT prompt before ads init, request it after the first
+//    frame (Apple requires the app to be active). Example helper:
+// =========================================================================
+
+  // func requestTrackingAuthorization() {
+  //   if #available(iOS 14, *) {
+  //     ATTrackingManager.requestTrackingAuthorization { _ in
+  //       // Tracking status resolved; GADMobileAds will pick up IDFA
+  //       // automatically on the next request.
+  //     }
+  //   }
+  // }
+  //
+  // Call `requestTrackingAuthorization()` from
+  // applicationDidBecomeActive(_:) (with a small delay) so the system
+  // alert is allowed to present.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER. The reference project shipped a branded PNG
+     `ads_install_button.png`. That is a business/brand asset and was NOT
+     copied. This is a neutral rounded-rectangle button background so the
+     layouts still resolve and compile. Replace with your own button asset
+     (PNG or drawable) if you want a custom look. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/primary" />
+    <corners android:radius="40dp" />
+</shape>

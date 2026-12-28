@@ -1,0 +1,87 @@
+// ============================================================================
+//  Snippet to MERGE into android/app/build.gradle.kts
+//  Do NOT replace your build.gradle.kts wholesale — insert these blocks.
+// ============================================================================
+
+// 1. Place this BEFORE the `android { }` block. It picks the correct Dart
+//    entry point (`main_dev.dart` vs `main_prod.dart`) based on the running
+//    Gradle task name.
+val runningTasks = gradle.startParameter.taskNames.joinToString(" ").lowercase()
+if (runningTasks.contains("dev")) {
+    project.extra.set("target", "lib/main_dev.dart")
+} else if (runningTasks.contains("prod")) {
+    project.extra.set("target", "lib/main_prod.dart")
+}
+
+// 2. Inside `android { ... }`, add the following blocks:
+//
+//    // AGP 9 turns `resValue` off by default; the flavors set `app_name` with it.
+//    buildFeatures {
+//        resValues = true
+//    }
+//
+//    flavorDimensions += "default"
+//
+//    productFlavors {
+//        create("dev") {
+//            dimension = "default"
+//            applicationIdSuffix = ".dev"
+//            resValue(
+//                type = "string",
+//                name = "app_name",
+//                value = "(DEV) {{APP_NAME}}",
+//            )
+//        }
+//        create("prod") {
+//            dimension = "default"
+//            resValue(
+//                type = "string",
+//                name = "app_name",
+//                value = "{{APP_NAME}}",
+//            )
+//        }
+//    }
+//
+//    No `ndk { abiFilters }` on a flavor: AGP adds a flavor's filters to
+//    `defaultConfig`'s rather than narrowing them. An app that must be ARM
+//    only sets them on `defaultConfig`.
+//
+//    The JVM target goes at the bottom of the file, not in
+//    `android { kotlinOptions }` (deprecated in Kotlin 2.x):
+//
+//    kotlin {
+//        compilerOptions {
+//            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+//        }
+//    }
+//
+// 3. In android/app/src/main/AndroidManifest.xml, replace the literal
+//    application label with `@string/app_name` so each flavor uses its own
+//    resValue:
+//
+//    <application
+//        android:label="@string/app_name"
+//        ...>
+//
+// 4. Core-library desugaring is REQUIRED by flutter_local_notifications.
+//    Inside `android { ... }`:
+//
+//    compileOptions {
+//        isCoreLibraryDesugaringEnabled = true
+//        sourceCompatibility = JavaVersion.VERSION_17
+//        targetCompatibility = JavaVersion.VERSION_17
+//    }
+//
+//    …and at the bottom of the file:
+//
+//    dependencies {
+//        coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+//    }
+//
+// 5. SDK floor: `minSdk = 24` (flutter_local_notifications);
+//    `compileSdk`/`targetSdk` = latest stable. Plugin versions go in
+//    android/settings.gradle.kts — see android_settings_gradle.kts.snippet.
+//
+// 6. Run with:
+//    flutter run --flavor dev  -t lib/main_dev.dart
+//    flutter run --flavor prod -t lib/main_prod.dart

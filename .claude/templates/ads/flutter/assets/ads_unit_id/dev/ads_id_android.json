@@ -1,0 +1,17 @@
+{
+  "_comment": "TEMPLATE — Android DEV ad units. Replace test ids with YOUR AdMob unit ids. Add one entry under adUnitsConfig per AdMobKeys.adKey. ONE example entry is kept; all ids are Google's public TEST ids (https://developers.google.com/admob/android/test-ads).",
+  "app_id": "ca-app-pub-3940256099942544~3347511713",
+  "showAllAds": true,
+  "interInterval": 15,
+  "adUnitsConfig": {
+    "native_home": {
+      "adFloors": [
+        {
+          "id": "ca-app-pub-3940256099942544/2247696110",
+          "requestPercentage": 100
+        }
+      ],
+      "enable": true
+    }
+  }
+}

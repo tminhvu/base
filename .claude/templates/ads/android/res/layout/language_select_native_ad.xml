@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.gms.ads.nativead.NativeAdView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            >
+
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical"
+                android:paddingBottom="10dp"
+                android:paddingTop="@dimen/_5sdp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <Button
+                    android:id="@+id/ad_call_to_action"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_45sdp"
+                    android:layout_gravity="end"
+                    android:layout_marginBottom="@dimen/_5sdp"
+                    android:background="@drawable/ads_install_button_language_select"
+                    android:fontFamily="@font/arialroundedmtbold"
+                    android:text="Install"
+                    android:textAllCaps="false"
+                    android:textColor="@color/btnColor"
+                    android:textSize="22dp"
+                    android:textFontWeight="700"
+                    />
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/constraintLayout2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp">
+
+                    <TextView
+                        android:id="@+id/ad_body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:maxLines="2"
+                        android:text="TextView \n ádsad"
+                        android:textColor="@color/blackad"
+                        android:textSize="14dp"
+                        android:fontFamily="@font/arialroundedmtregular"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toEndOf="@+id/ad_app_icon"
+                        app:layout_constraintTop_toBottomOf="@+id/ad_headline" />
+
+                    <ImageView
+                        android:id="@+id/ad_app_icon"
+                        android:layout_width="@dimen/_35sdp"
+                        android:layout_height="@dimen/_35sdp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        tools:src="@tools:sample/backgrounds/scenic" />
+
+                    <TextView
+                        android:id="@+id/textView2"
+                        android:layout_width="30dp"
+                        android:layout_height="12dp"
+                        android:layout_marginStart="5dp"
+                        android:background="@drawable/ad_text_background"
+                        android:fontFamily="@font/arialroundedmtregular"
+                        android:gravity="center"
+                        android:text="Ads"
+                        android:textColor="@color/btnColor"
+                        android:textSize="9dp"
+                        app:layout_constraintBottom_toBottomOf="@+id/ad_headline"
+                        app:layout_constraintStart_toEndOf="@+id/ad_app_icon"
+                        app:layout_constraintTop_toTopOf="@+id/ad_headline" />
+
+                    <TextView
+                        android:id="@+id/ad_headline"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:maxLines="1"
+                        android:text="TextView"
+                        android:textColor="@color/brown"
+                        android:textSize="15dp"
+                        android:fontFamily="@font/arialroundedmtregular"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toEndOf="@+id/textView2"
+                        app:layout_constraintTop_toTopOf="parent" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <com.google.android.gms.ads.nativead.MediaView
+                    android:id="@+id/ad_media"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="5dp"
+                    android:layout_weight="1"
+                    android:minHeight="120dp" />
+
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <TextView
+            android:id="@+id/adText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:height="@dimen/_7sdp"
+            android:text="TextView"
+            android:fontFamily="@font/arialroundedmtregular"
+            android:textColor="@color/transparent" />
+
+    </FrameLayout>
+
+</com.google.android.gms.ads.nativead.NativeAdView>

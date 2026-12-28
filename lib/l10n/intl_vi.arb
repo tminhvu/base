@@ -1,0 +1,15 @@
+{
+    "app_name": "Base App",
+    "ok": "OK",
+    "cancel": "Huỷ",
+    "retry": "Thử lại",
+    "loading": "Đang tải...",
+    "error_generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+    "error_check_connection": "Không có kết nối Internet. Vui lòng kiểm tra mạng và thử lại.",
+    "error_try_later": "Dịch vụ hiện không khả dụng. Vui lòng thử lại sau.",
+    "error_sign_in_again": "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.",
+    "error_change_input": "Vui lòng kiểm tra thông tin đã nhập và thử lại.",
+    "error_update_app": "Vui lòng cập nhật ứng dụng để tiếp tục.",
+    "no_internet_connection": "Không có kết nối Internet",
+    "no_internet_connection_desc": "Vui lòng kiểm tra mạng và thử lại."
+}

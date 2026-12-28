@@ -1,0 +1,27 @@
+# MERGE into android/app/proguard-rules-optimized.pro
+# (or whatever -keep rules file your release build references via
+#  proguardFiles(...) in app/build.gradle.kts)
+#
+# NOTE: The reference project's proguard-rules-optimized.pro contained NO
+# AdMob/GMS keep rules — only two Facebook `-dontwarn` lines (Facebook SDK
+# is out of scope for this core ads layer, so they were not ported).
+#
+# play-services-ads ships its own consumer ProGuard rules, so with R8 you
+# usually do NOT need anything extra. The rules below are the recommended
+# safety net for AdMob + native ads when `isMinifyEnabled = true`
+# (the reference release build sets minify + shrinkResources = true).
+
+# --- Google Mobile Ads (AdMob) ---
+-keep class com.google.android.gms.ads.** { *; }
+-keep public class com.google.android.gms.ads.MobileAds { *; }
+-dontwarn com.google.android.gms.ads.**
+
+# --- Native ad factory bridge from the flutter google_mobile_ads plugin ---
+# Keeps the NativeAdFactory implementations referenced by name from Dart.
+-keep class io.flutter.plugins.googlemobileads.** { *; }
+-dontwarn io.flutter.plugins.googlemobileads.**
+
+# Keep your own NativeAdFactory subclasses (they are instantiated reflectively
+# / referenced by the plugin). Adjust the package to your applicationId.
+-keep class {{ANDROID_PACKAGE}}.**NativeAd { *; }
+-keep class {{ANDROID_PACKAGE}}.ButtonPosition { *; }

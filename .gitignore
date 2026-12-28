@@ -1,0 +1,97 @@
+# Flutter .gitignore
+
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# ────────────────────────────────────────────────────────────────
+# Code-generated files — regenerated on `flutter pub get` +
+# `dart run build_runner build --delete-conflicting-outputs`.
+# Kept out of VCS so PRs don't drown in generated diffs.
+# ────────────────────────────────────────────────────────────────
+
+# build_runner outputs — json_serializable, retrofit, drift, freezed, ...
+**/*.g.dart
+**/*.freezed.dart
+
+# auto_route
+**/*.gr.dart
+
+# flutter_gen (lib/gen/) — assets + fonts.
+lib/gen/assets.gen.dart
+lib/gen/fonts.gen.dart
+
+# Flutter l10n (generated from lib/l10n/*.arb by `flutter pub get`).
+lib/l10n/app_localizations*.dart
+
+# Untranslated-messages report (regenerated on every `flutter gen-l10n`).
+untranslated_messages.txt
+
+# Firebase — default init (Firebase.initializeApp() with no options).
+# Native config drives which project each flavor connects to:
+#   android/app/src/<flavor>/google-services.json
+#   ios/config/<flavor>/GoogleService-Info.plist
+# These hold public client values and are normally committed per app.
+# In the TEMPLATE itself they don't exist yet — drop them in after
+# creating the Firebase projects.
+
+# ────────────────────────────────────────────────────────────────
+# Secrets — NEVER commit. Signing keys, keystore passwords, env files.
+# ────────────────────────────────────────────────────────────────
+*.jks
+*.keystore
+**/android/key.properties
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision
+
+# Claude Code — personal / machine-local overrides
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Template sources under .claude/ are NOT build outputs — keep them.
+!.claude/templates/**/*.g.dart

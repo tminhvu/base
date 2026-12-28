@@ -1,0 +1,21 @@
+// ============================================================================
+//  Snippet for android/settings.gradle.kts (Kotlin DSL, AGP 9).
+//  These are the plugin versions the standard targets — bump them to the
+//  latest your installed Flutter/Gradle supports (the setup command picks
+//  versions based on the project's Flutter version).
+//  With them: Gradle 9.5.0 in android/gradle/wrapper/gradle-wrapper.properties,
+//  and AGP 9's opt-outs in android/gradle.properties, both as in the base.
+// ============================================================================
+plugins {
+    id("dev.flutter.flutter-plugin-loader") version "1.0.0"
+    // AGP and Kotlin at the versions Flutter 3.50's template uses: its
+    // Gradle plugin refuses AGP below 9.1.1 and Kotlin below 2.4.10.
+    id("com.android.application") version "9.3.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.4.20" apply false
+
+    // `/setup-firebase` uncomments this (Google Services / Crashlytics):
+    // id("com.google.gms.google-services") version "4.4.4" apply false
+    // id("com.google.firebase.crashlytics") version "3.0.8" apply false
+}
+
+include(":app")

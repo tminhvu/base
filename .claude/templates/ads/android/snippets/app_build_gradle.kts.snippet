@@ -1,0 +1,48 @@
+// MERGE into android/app/build.gradle.kts
+//
+// Add ONLY the lines below. Do NOT replace your whole build file.
+// Everything Firebase / Facebook / Unity / IronSource / mediation-specific
+// from the reference project was intentionally left OUT — this is the core
+// AdMob native-ads layer only. Add mediation adapters yourself if you need
+// them (see commented block at the bottom).
+//
+// The reference project pinned `play-services-ads:22.0.0`. Do NOT hardcode
+// that here — when /add-ads applies this, resolve the latest version
+// compatible with the target project's `google_mobile_ads` Flutter plugin
+// and its compileSdk (e.g. `flutter pub add google_mobile_ads` first, then
+// let Gradle pull the matching native SDK; only add an explicit
+// implementation line if you need to override).
+
+android {
+    // play-services-ads needs a reasonably recent compileSdk.
+    // Ensure compileSdk is >= 34 (the reference used 36).
+
+    compileOptions {
+        // Required by recent play-services-ads (uses Java 8+ APIs).
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    // --- Core AdMob (required) -------------------------------------------
+    implementation("com.google.android.gms:play-services-ads:22.0.0") // TODO(add-ads): bump to latest compatible
+
+    // Layouts use ConstraintLayout + the intuit sdp/ssp scalable-dimension
+    // libs (the `@dimen/_NNsdp` references). Required for the ported XML.
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    implementation("com.intuit.sdp:sdp-android:1.1.1")
+    implementation("com.intuit.ssp:ssp-android:1.1.1")
+
+    // Needed because isCoreLibraryDesugaringEnabled = true above.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    // --- OPTIONAL mediation adapters (NOT enabled by default) ------------
+    // Uncomment + configure only the networks you actually use. These pull
+    // their own SDKs and require extra manifest / consent setup.
+    // implementation("com.google.ads.mediation:facebook:6.19.0.1")
+    // implementation("com.google.ads.mediation:ironsource:7.5.2.0")
+    // implementation("com.google.ads.mediation:unity:4.9.1.0")
+    // implementation("com.unity3d.ads:unity-ads:4.9.1")
+}

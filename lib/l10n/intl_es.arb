@@ -1,0 +1,15 @@
+{
+    "app_name": "Base App",
+    "ok": "Aceptar",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "loading": "Cargando...",
+    "error_generic": "Algo salió mal. Por favor, inténtalo de nuevo.",
+    "error_check_connection": "Sin conexión a Internet. Comprueba tu red e inténtalo de nuevo.",
+    "error_try_later": "El servicio no está disponible en este momento. Inténtalo de nuevo más tarde.",
+    "error_sign_in_again": "Tu sesión ha terminado. Inicia sesión de nuevo.",
+    "error_change_input": "Revisa los datos que has introducido e inténtalo de nuevo.",
+    "error_update_app": "Actualiza la aplicación para continuar.",
+    "no_internet_connection": "Sin conexión a Internet",
+    "no_internet_connection_desc": "Comprueba tu conexión e inténtalo de nuevo."
+}
