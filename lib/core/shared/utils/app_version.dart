@@ -21,3 +21,13 @@ Future<String> readAppVersion() async {
     return 'unknown';
   }
 }
+
+/// `45` — the build number alone, or null if PackageInfo fails.
+Future<int?> readBuildNumber() async {
+  try {
+    return int.tryParse((await PackageInfo.fromPlatform()).buildNumber);
+  } on Object catch (e) {
+    debugPrint('[readBuildNumber] PackageInfo fail: $e');
+    return null;
+  }
+}

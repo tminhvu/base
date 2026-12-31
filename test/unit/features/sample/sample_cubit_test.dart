@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:base_app/core/exceptions/failure.dart';
 import 'package:base_app/data/sources/base_api.dart';
 import 'package:base_app/data/sources/fake/fake_backend.dart';
+import 'package:base_app/domain/time/offset_time.dart';
 import 'package:base_app/features/sample/data/sample_fakes.dart';
 import 'package:base_app/features/sample/data/sample_repository_impl.dart';
 import 'package:base_app/features/sample/domain/sample_item.dart';
@@ -32,30 +33,94 @@ SampleCubit _cubitAnswering(
   return cubit;
 }
 
+const _time = '2026-12-30T21:04:00+07:00';
+
+Map<String, Object?> _itemJson(String name) => {
+  'id': 'id-$name',
+  'name': name,
+  'createdAt': _time,
+};
+
+ResponseBody _page(List<String> names, {String? nextCursor}) => jsonResponse({
+  'items': [for (final name in names) _itemJson(name)],
+  'nextCursor': nextCursor,
+});
+
 void main() {
   // With no router registered, the cubit's texts are the English ones.
   final en = lookupAppLocalizations(const Locale('en'));
-  const items = [
-    {'id': 1, 'name': 'First'},
-    {'id': 2, 'name': 'Second'},
-  ];
 
   test('load puts the items in the state', () async {
-    final cubit = _cubitAnswering((_) => jsonResponse(items));
+    final cubit = _cubitAnswering((_) => _page(['First', 'Second']));
 
     await cubit.load();
 
-    expect(cubit.state.items, const [
-      SampleItem(id: 1, name: 'First'),
-      SampleItem(id: 2, name: 'Second'),
+    expect(cubit.state.items, [
+      for (final name in ['First', 'Second'])
+        SampleItem(
+          id: 'id-$name',
+          name: name,
+          createdAt: OffsetTime.parse(_time),
+        ),
     ]);
     expect(cubit.state.isLoading, isFalse);
     expect(cubit.state.error, isNull);
   });
 
+  test('loadMore adds the next page, and stops after the last', () async {
+    final cursors = <Object?>[];
+    final cubit = _cubitAnswering((options) {
+      final cursor = options.queryParameters['cursor'];
+      cursors.add(cursor);
+      return cursor == null
+          ? _page(['First'], nextCursor: 'two')
+          : _page(['Second']);
+    });
+
+    await cubit.load();
+    expect(cubit.state.hasMore, isTrue);
+    await cubit.loadMore();
+    await cubit.loadMore();
+
+    expect(cursors, [null, 'two']);
+    expect(cubit.state.items.map((item) => item.name), ['First', 'Second']);
+    expect(cubit.state.hasMore, isFalse);
+  });
+
+  test('a page that fails leaves the ones before, to try again', () async {
+    var calls = 0;
+    final cubit = _cubitAnswering(
+      (_) => switch (++calls) {
+        1 => _page(['First'], nextCursor: 'two'),
+        2 => jsonResponse({'code': 'unavailable', 'message': ''}, status: 503),
+        _ => _page(['Second']),
+      },
+    );
+    await cubit.load();
+
+    await cubit.loadMore();
+    expect(cubit.state.error, en.error_try_later);
+    expect(cubit.state.items, hasLength(1));
+
+    await cubit.loadMore();
+    expect(cubit.state.error, isNull);
+    expect(cubit.state.items, hasLength(2));
+  });
+
+  test('a new load starts the list over', () async {
+    final cubit = _cubitAnswering((_) => _page(['First'], nextCursor: 'two'));
+    await cubit.load();
+    await cubit.loadMore();
+    expect(cubit.state.items, hasLength(2));
+
+    await cubit.load();
+
+    expect(cubit.state.items, hasLength(1));
+  });
+
   test('a failed load shows the text of the failure kind', () async {
     final cubit = _cubitAnswering(
-      (_) => jsonResponse({'message': 'Quota reached'}, status: 503),
+      (_) => jsonResponse({'code': 'unavailable', 'message': ''}, status: 503),
     );
 
     await cubit.load();
@@ -83,8 +148,8 @@ void main() {
     var calls = 0;
     final cubit = _cubitAnswering(
       (_) => ++calls == 1
-          ? jsonResponse({'message': 'Busy'}, status: 503)
-          : jsonResponse(items),
+          ? jsonResponse({'code': 'unavailable', 'message': ''}, status: 503)
+          : _page(['First', 'Second']),
     );
     await cubit.load();
     expect(cubit.state.error, en.error_try_later);
@@ -101,9 +166,12 @@ void main() {
 
   test('an item of the wrong shape is a ParseFailure naming its key', () async {
     final repository = _repositoryAnswering(
-      (_) => jsonResponse([
-        {'id': 1},
-      ]),
+      (_) => jsonResponse({
+        'items': [
+          {'id': 'one', 'createdAt': _time},
+        ],
+        'nextCursor': null,
+      }),
     );
 
     final failure = (await repository.fetchItems()).failureOrNull;
@@ -124,6 +192,6 @@ void main() {
     final result = await SampleRepositoryImpl(api: BaseApi(dio)).fetchItems();
 
     expect(result.failureOrNull, isNull);
-    expect(result.valueOrNull, isNotEmpty);
+    expect(result.valueOrNull?.items, isNotEmpty);
   });
 }

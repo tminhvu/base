@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev server</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d9dce1, #363b44); --soft: light-dark(#f4f5f7, #1b1d22); --ink: light-dark(#14161a, #f2f3f5); --dim: light-dark(#5c6370, #a3a9b4); --mark: light-dark(#1d4fd8, #82a7ff); --bad: light-dark(#b3261e, #f2b8b5); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: light-dark(#fff, #101114); }
+  main { max-width: 980px; margin: auto; }
+  h1 { font-size: 22px; margin: 0; }
+  p { margin: 0 0 16px; color: var(--dim); max-width: 68ch; }
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
+  tr:first-child > th { border-top: 0; background: var(--soft); font-weight: 600; }
+  select, input { font: inherit; color: inherit; background: var(--soft); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; }
+  input[type=number] { width: 84px; }
+  :focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+  .changed { color: var(--mark); font-weight: 600; } .nothing { color: var(--bad); } code { font-size: 13px; }
+  #problem { color: var(--bad); }
+</style>
+<main>
+  <h1><span id="title"></span> dev server</h1>
+  <p>Answers YAML <span id="version"></span>. Make a request slow or fail here: it holds from the app's next one, until the server starts again. Only the errors the YAML lists for a request can be chosen.</p>
+  <div id="problem" role="alert"></div>
+  <div class="scroll"><table id="operations"></table></div>
+</main>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const ANSWERS_BY = { code: 'its code', example: 'its example', nothing: 'nothing: no example, no code' };
+  let state;
+
+  async function ask(path, body) {
+    const response = await fetch(`/control/${path}`, body && {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const answer = await response.json();
+    $('problem').textContent = response.ok ? '' : answer.message;
+    if (response.ok) state = answer;
+    show();
+  }
+
+  function element(tag, properties = {}, children = []) {
+    const made = Object.assign(document.createElement(tag), properties);
+    made.append(...children);
+    return made;
+  }
+  const row = (cells, tag = 'td') =>
+    element('tr', {}, cells.map((cell) => element(tag, {}, [cell])));
+
+  function show() {
+    $('title').textContent = state.title;
+    document.title = `${state.title} dev server`;
+    $('version').textContent = state.version;
+    $('operations').replaceChildren(
+      row(['Request', 'Answered by', 'Answers with', 'Seconds late'], 'th'), ...state.operations.map(operationRow));
+  }
+
+  function operationRow({ id, method, path, answersBy, errors, fault }) {
+    const code = fault.error?.code ?? '';
+    const set = (change) => ask('fault', { operationId: id, code: code || null, delaySeconds: fault.delaySeconds, ...change });
+    const choice = element('select', { ariaLabel: `${id} answers with` },
+      [['', 'as usual'], ...errors.map((one) => [one.code, `${one.status} ${one.code}`])]
+        .map(([value, textContent]) => element('option', { value, textContent })));
+    choice.value = code;
+    choice.onchange = () => set({ code: choice.value || null });
+    const late = element('input', { type: 'number', ariaLabel: `${id} seconds late`, value: fault.delaySeconds, min: 0 });
+    late.onchange = () => set({ delaySeconds: Number(late.value) });
+    const isChanged = code !== '' || fault.delaySeconds > 0;
+    return row([
+      element('code', { textContent: `${method} ${path}`, className: isChanged ? 'changed' : '' }),
+      element('span', { textContent: ANSWERS_BY[answersBy], className: answersBy }),
+      choice, late,
+    ]);
+  }
+
+  addEventListener('focus', () => ask('state'));
+  await ask('state');
+</script>
+</html>

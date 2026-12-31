@@ -9,11 +9,21 @@ import '../../../data/sources/fake/fake_backend.dart';
 void registerSampleFakes(FakeBackend backend) {
   backend.on(
     'GET',
-    '/sample-items',
-    (_) => [
-      {'id': 1, 'name': 'First'},
-      {'id': 2, 'name': 'Second'},
-      {'id': 3, 'name': 'Third'},
-    ],
+    '/v1/sample-items',
+    (_) => {
+      'items': [
+        {
+          'id': '7c1d2f7a-9d0b-4b52-9f0f-1d4c5b6a7e80',
+          'name': 'Second',
+          'createdAt': '2026-12-30T21:04:00+07:00',
+        },
+        {
+          'id': '2b9e4a10-5c3f-4e6d-8a7b-0f1e2d3c4b5a',
+          'name': 'First',
+          'createdAt': '2026-12-29T08:30:00+07:00',
+        },
+      ],
+      'nextCursor': null,
+    },
   );
 }

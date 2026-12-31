@@ -15,12 +15,16 @@ class SampleRepositoryImpl extends BaseRepository implements SampleRepository {
   final BaseApi api;
 
   @override
-  Future<Result<List<SampleItem>>> fetchItems() => request(
-    () async => (await api.fetchSampleItems()).map(_toEntity).toList(),
-  );
+  Future<Result<SampleItemPage>> fetchItems({String? cursor}) =>
+      request(() async => _toPage(await api.fetchSampleItems(cursor: cursor)));
 
   // The mapping lives here, not on the model: `data/` must not import a
   // feature.
-  static SampleItem _toEntity(SampleItemModel model) =>
-      SampleItem(id: model.id, name: model.name);
+  static SampleItemPage _toPage(SampleItemPageModel model) => SampleItemPage(
+    items: [for (final item in model.items) toEntity(item)],
+    nextCursor: model.nextCursor,
+  );
+
+  static SampleItem toEntity(SampleItemModel model) =>
+      SampleItem(id: model.id, name: model.name, createdAt: model.createdAt);
 }

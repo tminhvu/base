@@ -13,5 +13,6 @@ void main() {
     );
 
     expect(await readAppVersion(), '1.2.3+45');
+    expect(await readBuildNumber(), 45);
   });
 }

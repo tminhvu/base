@@ -23,6 +23,10 @@ void main() {
     );
     write('lib/app/app_config.dart', "return 'https://api.acme.com';\n");
     write(
+      'api.openapi.yaml',
+      'servers:\n  - url: https://api.acme.com\npaths:\n  /v1/orders:\n',
+    );
+    write(
       'lib/core/constants/const_globals.dart',
       "const linkPrivacyPolicy = 'https://acme.com/privacy';\n",
     );
@@ -76,6 +80,24 @@ void main() {
     });
   });
 
+  test('what is still the example’s in the YAML is reported', () {
+    writeReadyApp();
+    write(
+      'api.openapi.yaml',
+      'servers:\n  - url: https://api.example.com\n'
+          'paths:\n  /v1/sample-items:\n',
+    );
+
+    expect(ids(), {'placeholder-url', 'sample-operations'});
+  });
+
+  test('an app without a backend of its own has no YAML to look at', () {
+    writeReadyApp();
+    File('${root.path}/api.openapi.yaml').deleteSync();
+
+    expect(findLeftovers(root), isEmpty);
+  });
+
   test('each missing Firebase file is reported', () {
     writeReadyApp();
     File('${root.path}/ios/config/prod/GoogleService-Info.plist').deleteSync();
@@ -84,6 +106,7 @@ void main() {
 
     expect(leftovers.single.id, 'firebase-config');
     expect(leftovers.single.where, 'ios/config/prod/GoogleService-Info.plist');
+    expect(leftovers.single.what, contains('prod builds fail'));
   });
 
   test('the sample feature is reported while it is there', () {

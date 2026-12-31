@@ -432,7 +432,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Uploads dSYMs in Release / Profile builds only. The Crashlytics `run`\n# script comes with the Swift package (a `flutter` build keeps packages\n# in build/ios/SourcePackages, Xcode in DerivedData), or with the pod.\ncase \"${CONFIGURATION}\" in\n  Release*|Profile*) ;;\n  *) echo \"[Crashlytics] Skipping dSYM upload for ${CONFIGURATION}\"; exit 0 ;;\nesac\nfor RUN in \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" \"${PODS_ROOT}/FirebaseCrashlytics/run\"; do\n  if [ -f \"${RUN}\" ]; then\n    \"${RUN}\"\n    exit $?\n  fi\ndone\necho \"[Crashlytics] Skipping dSYM upload — Crashlytics run script not found.\"\n";
+			shellScript = "# Uploads dSYMs in Release / Profile builds only. The Crashlytics `run`\n# script comes with the Swift package (a `flutter` build keeps packages\n# in build/ios/SourcePackages, Xcode in DerivedData), or with the pod.\ncase \"${CONFIGURATION}\" in\n  Release*|Profile*) ;;\n  *) echo \"[Crashlytics] Skipping dSYM upload for ${CONFIGURATION}\"; exit 0 ;;\nesac\nif [ ! -f \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\" ]; then\n  echo \"[Crashlytics] Skipping dSYM upload — this build has no Firebase.\"\n  exit 0\nfi\nfor RUN in \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" \"${PODS_ROOT}/FirebaseCrashlytics/run\"; do\n  if [ -f \"${RUN}\" ]; then\n    \"${RUN}\"\n    exit $?\n  fi\ndone\necho \"[Crashlytics] Skipping dSYM upload — Crashlytics run script not found.\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

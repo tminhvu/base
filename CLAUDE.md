@@ -8,24 +8,35 @@ Guidance for Claude Code in this repository. Detailed rules auto-load from
 **Base App** — a UI-free Flutter foundation template (Android + iOS). It ships
 the infrastructure every app needs
 (boot, flavors, DI, routing, error handling, networking, storage, Firebase,
-notifications, remote config, connectivity) and **no screens**. The only page
-is a placeholder `HomePage` so the app boots. `features/sample/` is a compiled,
-tested example feature (API → repository → cubit) with no page.
+notifications, remote config, connectivity) and **no screens** of an app: a
+placeholder `HomePage` so it boots, and two plain pages for developers.
+`features/sample/` is a compiled, tested example feature, from the API contract
+to a plain page.
+
+**The app and its backend.** `api.openapi.yaml` is the single source of truth
+between the two, with the rules every request keeps and an example.
+`tool/dev_server/` is a local server that answers it, so the app runs on a real
+network before its backend exists, and `lib/data/contract/` holds what the real
+backend sends to it. How to work with them: `.claude/rules/common/api-contract.md`.
 
 New app from this template:
 1. Copy / clone the repo, then
    `dart run tool/rename_app.dart --package my_app --name "My App" --android-id com.x.myapp --ios-id com.x.myapp [--rc-prefix app123_]`
-2. Drop Firebase configs: `android/app/src/{dev,prod}/google-services.json`,
+2. `flutter pub get` → `dart run build_runner build --delete-conflicting-outputs`
+   → `tool/dev_server/run_app.sh` (or `flutter run --flavor dev -t lib/main_dev.dart`).
+3. Drop Firebase configs: `android/app/src/{dev,prod}/google-services.json`,
    `ios/config/{dev,prod}/GoogleService-Info.plist` (see
-   `ios/README-firebase.md`).
-3. `flutter pub get` → `dart run build_runner build --delete-conflicting-outputs`
-   → `flutter run --flavor dev`.
-4. `dart run tool/doctor.dart` lists what is still the template's (placeholder
+   `ios/README-firebase.md`). Without them a dev build runs without Firebase, and
+   a prod build fails.
+4. The app's endpoints go in `api.openapi.yaml`. An app with no backend of its own
+   deletes the kit (README, "An app with no backend of its own").
+5. `dart run tool/doctor.dart` lists what is still the template's (placeholder
    URLs, RC prefix, signing, `TODO(human)` values, the sample feature). The
    app is ready when it prints nothing.
 
 New feature: `dart run tool/new_feature.dart <name>` writes it in the sample's
-shape (model, entity, repository, cubit, test, endpoint, DI lines).
+shape (model, entity, repository, cubit, test, endpoint, DI lines, and its
+operation in `api.openapi.yaml`).
 
 ## Working preferences (load-bearing)
 
@@ -75,14 +86,15 @@ shape (model, entity, repository, cubit, test, endpoint, DI lines).
 | Routing | `auto_route` (`@RoutePage`, `AppRouter`) |
 | Models | `freezed` + `json_serializable` |
 | Errors | `Result<T>` (`Ok` / `Err(Failure)`) — repositories never throw; a `Failure` has a `FailureKind`, and `failureText` turns it into localized text |
-| HTTP | `dio` + `retrofit`, `DioFactory`, `BaseRepository.request`; opt-in `AuthInterceptor` + `AuthTokenSource` (token refresh on 401) |
+| HTTP | `dio` + `retrofit`, `DioFactory`, `BaseRepository.request`; `AuthInterceptor` + `AuthTokenSource` (the Firebase user's token, renewed once on a 401) |
+| Backend | `api.openapi.yaml`, a Node dev server that answers it, `ContractWatch` over what the real one sends |
 | Storage | `shared_preferences` (small), `flutter_secure_storage` (secrets), `drift` (structured) |
 | Firebase | core, crashlytics, analytics, remote config, messaging, firestore, auth, app check, performance — native default init per flavor |
 | Theme | `AppColors` tokens (`ThemeExtension`, light + dark) in `lib/core/theme/`, read as `context.colors` |
 | Notifications | `flutter_local_notifications` + FCM |
 | Flavors | `dev` / `prod` (`main_dev.dart` / `main_prod.dart`) |
 | Toolchain | Flutter **3.50.x** (pinned in `pubspec.yaml`), Dart ^3.11.4; AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0; iOS plugins as Swift packages, CocoaPods as fallback |
-| Checks | No CI: `.githooks/pre-push` runs the format check, `dart analyze` and `flutter test` (on with `git config core.hooksPath .githooks`) |
+| Checks | No CI: `.githooks/pre-push` runs the format check, `dart analyze`, `flutter test` and the dev server's tests (on with `git config core.hooksPath .githooks`) |
 | Lints | `flutter_lints` + ~140 strict rules, `strict-casts` + `strict-inference`, relative imports |
 
 Do not introduce Riverpod, Provider, GetX, go_router, injectable, fpdart or
@@ -98,22 +110,29 @@ lib/
   core/       exceptions (Failure, Result, failure_text, DioInterceptor) ·
               remote_config · connectivity · constants · enum · theme ·
               shared/{extension,utils}
+  domain/     contracts and models several features share, pure Dart
+              (contract/, time/, record_id)
   data/       repositories (BaseRepository) · services (LocalNotification, Fcm) ·
-              sources (BaseApi, DioFactory, AuthInterceptor,
+              sources (BaseApi, DioFactory, AuthInterceptor and its token
+              sources, AppBuildInterceptor, ContractInterceptor,
               PerformanceInterceptor, LocalDataSource, database/, fake/) ·
-              models
+              contract (the check of the backend) · models
   features/   cubit (BaseCubit/BaseState) · common/bloc (LocalizationBloc) ·
-              sample (example feature) · <feature>/{data,domain,presentation}
+              contract_differences (for developers) · sample (example feature)
+              · <feature>/{data,domain,presentation}
   l10n/       intl_*.arb
 test/unit/        unit tests, mirroring lib/ (+ architecture/, tool/)
-test/integration/ real parts together, no screen (HTTP, database, DI graph)
-test/support/     shared test helpers (FakeHttpAdapter, LocalServer)
+test/integration/ real parts together, no screen (HTTP, database, DI graph,
+                  dev server)
+test/support/     shared test helpers (FakeHttpAdapter, LocalServer, DevServer)
 tool/         rename_app.dart · new_feature.dart · doctor.dart ·
-              check_page_size.dart
+              check_page_size.dart · contract/ (the YAML as the app checks the
+              backend by it) · dev_server/ (a local server that answers the YAML)
 ```
 
-`core/` and `data/` never import `features/`; features never import each other
-(`features/cubit`, `common`, `widgets` are shared); `domain/` is pure Dart.
+`core/`, `domain/` and `data/` never import `features/`; features never import
+each other (`features/cubit`, `common`, `widgets` are shared); `domain/` is pure
+Dart and never imports `data/`.
 `test/unit/architecture/layering_test.dart` fails when one of these breaks.
 
 ## Conventions that bite
@@ -187,8 +206,10 @@ Android build conventions (HCPP, AGP 9 defaults) load with files under
 - **Every test that needs no screen is written, with the change:** unit
   (`test/unit/`), integration with real parts (`test/integration/`: the API
   client on a local HTTP server, the database, the DI graph on the fake
-  backend), and a contract test that a feature's fakes decode through its
-  model.
+  backend), and contract tests: a feature's fakes decode through its model,
+  they follow `api.openapi.yaml`, and each endpoint is an operation there.
+- **Undo a fix once and see a test fail**: a test that passes either way proves
+  nothing. A stand-in is as slow and as long as the real thing.
 - **No test renders a widget or needs a device** — no widget, golden,
   `integration_test` or on-device E2E test. UI is checked by driving an
   emulator or a device, when the user asks.
@@ -205,14 +226,17 @@ Android build conventions (HCPP, AGP 9 defaults) load with files under
 | Analyze | `dart analyze` |
 | Format a file | `dart format path/to/file.dart` |
 | Format check | `dart format --output=none --set-exit-if-changed lib test tool` |
-| Unit tests | `flutter test` |
+| Unit tests | `flutter test` (one run at a time: two in one folder break each other's SQLite) |
 | Single test | `flutter test test/unit/path/foo_test.dart` (`--name "pattern"` to filter) |
 | New feature | `dart run tool/new_feature.dart <name>` |
 | Template leftovers | `dart run tool/doctor.dart` |
 | 16 KB check of an APK | `dart run tool/check_page_size.dart <apk>` |
-| Run dev | `flutter run --flavor dev` |
-| Run dev on the fake backend | `flutter run --flavor dev --dart-define=FAKE_API=true` |
-| Run prod | `flutter run --flavor prod` |
+| Run dev | `flutter run --flavor dev -t lib/main_dev.dart` |
+| Dev server and the app on it | `tool/dev_server/run_app.sh` |
+| Dev server tests | `npm test` in `tool/dev_server` |
+| After a change of the YAML | `dart run tool/contract/build.dart` |
+| Run dev on the fake backend | `flutter run --flavor dev -t lib/main_dev.dart --dart-define=FAKE_API=true` |
+| Run prod | `flutter run --flavor prod -t lib/main_prod.dart` |
 | Launcher icons | `dart run flutter_launcher_icons` |
 | Release APK | `flutter build apk --flavor prod -t lib/main_prod.dart` (only when asked) |
 

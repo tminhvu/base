@@ -9,12 +9,15 @@
 //   - lib/features/orders/{domain,data,presentation/cubit}/…
 //   - lib/data/models/orders/orders_item_model.dart
 //   - test/unit/features/orders/orders_cubit_test.dart
-// and adds the endpoint to `BaseApi` and the registrations to `di.dart`, at
-// their `new-feature:` marker lines.
+// and adds the endpoint to `BaseApi`, the registrations to `di.dart` and the
+// operation, with an example, to `api.openapi.yaml`, each at its `new-feature:`
+// marker line. The dev server (`tool/dev_server/`) then answers it at once.
 //
-// The feature loads a list of `<Name>Item` from `GET /<name>-items`. That is
-// the starting point: rename the entity, its fields and the path to the real
-// ones, then rerun build_runner.
+// The feature loads a list of `<Name>Item` from `GET /v1/<name>-items`, a page at
+// a time. That is the starting point: rename the entity, its fields and the
+// path to the real ones, in the YAML too, then rerun build_runner and
+// `tool/contract/build.dart`. One that also adds to its list: see
+// `sample_item_creator.dart` and the files that go with it.
 //
 // `test/unit/tool/new_feature_test.dart` fails when these templates and the
 // sample feature differ, so change both together.
@@ -22,8 +25,12 @@
 
 import 'dart:io';
 
+import 'contract/contract_asset.dart';
+
 const endpointMarker = '// new-feature:endpoints';
 const registrationMarker = '// new-feature:registrations';
+const operationMarker = '# new-feature:operations';
+const schemaMarker = '# new-feature:schemas';
 
 void main(List<String> argv) {
   if (argv.length != 1 || !isValidFeatureName(argv.single)) {
@@ -37,6 +44,8 @@ void main(List<String> argv) {
   final pubspec = File('pubspec.yaml');
   final baseApi = File('lib/data/sources/base_api.dart');
   final di = File('lib/app/di/di.dart');
+  // An app that asks someone else's API has none.
+  final contract = File(contractSource);
   if (!pubspec.existsSync() || !baseApi.existsSync() || !di.existsSync()) {
     stderr.writeln('Run from the repository root.');
     exit(66);
@@ -49,9 +58,13 @@ void main(List<String> argv) {
   final files = renderFeature(snake: snake, package: packageName(pubspec));
   final String newBaseApi;
   final String newDi;
+  final String? newContract;
   try {
     newBaseApi = addEndpoint(baseApi.readAsStringSync(), snake);
     newDi = addRegistrations(di.readAsStringSync(), snake);
+    newContract = contract.existsSync()
+        ? addOperation(contract.readAsStringSync(), snake)
+        : null;
   } on FormatException catch (error) {
     stderr.writeln(error.message);
     exit(65);
@@ -67,6 +80,11 @@ void main(List<String> argv) {
   print('  updated: ${baseApi.path}');
   di.writeAsStringSync(newDi);
   print('  updated: ${di.path}');
+  if (newContract != null) {
+    contract.writeAsStringSync(newContract);
+    File(contractAsset).writeAsStringSync(contractAssetOf(newContract));
+    print('  updated: ${contract.path} and $contractAsset');
+  }
 
   // Long names wrap differently; the formatter gives the final layout.
   Process.runSync('dart', ['format', ...files.keys, baseApi.path, di.path]);
@@ -75,6 +93,12 @@ void main(List<String> argv) {
   print('  dart run build_runner build --delete-conflicting-outputs');
   print('  flutter test test/unit/features/$snake');
   print('  Rename ${pascalCase(snake)}Item, its fields and the path.');
+  if (newContract != null) {
+    print(
+      '  Raise `info.version` of ${contract.path} with the final shape, then',
+    );
+    print('  dart run tool/contract/build.dart');
+  }
 }
 
 bool isValidFeatureName(String name) =>
@@ -122,8 +146,10 @@ String addEndpoint(String baseApiSource, String snake) {
   final withEndpoint = _insertBeforeMarker(
     baseApiSource,
     endpointMarker,
-    "  @GET('/$kebab-items')\n"
-    '  Future<List<${pascal}ItemModel>> fetch${pascal}Items();\n\n',
+    "  @GET('/v1/$kebab-items')\n"
+    '  Future<${pascal}ItemPageModel> fetch${pascal}Items({\n'
+    "    @Query('cursor') String? cursor,\n"
+    '  });\n\n',
   );
   return _addRelativeImports(withEndpoint, [
     '../models/$snake/${snake}_item_model.dart',
@@ -151,6 +177,19 @@ String addRegistrations(String diSource, String snake) {
     '../../features/$snake/domain/${snake}_repository.dart',
     '../../features/$snake/presentation/cubit/${snake}_cubit.dart',
   ]);
+}
+
+/// [yaml] with the feature's operation and its schemas added.
+String addOperation(String yaml, String snake) {
+  String fill(String template) => template
+      .replaceAll('{{Pascal}}', pascalCase(snake))
+      .replaceAll('{{kebab}}', snake.replaceAll('_', '-'))
+      .replaceAll('{{words}}', snake.replaceAll('_', ' '));
+  return _insertBeforeMarker(
+    _insertBeforeMarker(yaml, operationMarker, fill(_operationTemplate)),
+    schemaMarker,
+    fill(_schemaTemplate),
+  );
 }
 
 String _insertBeforeMarker(String source, String marker, String block) {
@@ -197,44 +236,154 @@ String _addRelativeImports(String source, List<String> uris) {
   return lines.join('\n');
 }
 
+const _operationTemplate = r'''
+  /v1/{{kebab}}-items:
+    parameters:
+      - $ref: '#/components/parameters/AppBuild'
+      - $ref: '#/components/parameters/AppPlatform'
+    get:
+      tags: [{{kebab}}]
+      operationId: list{{Pascal}}Items
+      summary: The user's {{words}} items
+      description: |
+        **For:** the {{words}} page.
+
+        The newest first, 20 on a page.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of them. Empty for a user who has none.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/{{Pascal}}ItemPage' }
+              example:
+                items:
+                  - id: 7c1d2f7a-9d0b-4b52-9f0f-1d4c5b6a7e80
+                    name: Second
+                    createdAt: '2026-12-30T21:04:00+07:00'
+                  - id: 2b9e4a10-5c3f-4e6d-8a7b-0f1e2d3c4b5a
+                    name: First
+                    createdAt: '2026-12-29T08:30:00+07:00'
+                nextCursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '426': { $ref: '#/components/responses/UpdateRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+''';
+
+const _schemaTemplate = r'''
+    {{Pascal}}Item:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/RecordId' }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        createdAt: { $ref: '#/components/schemas/Time' }
+
+    {{Pascal}}ItemPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/{{Pascal}}Item' }
+        nextCursor:
+          type: [string, 'null']
+
+''';
+
 // Each lib file starts with a `// <its path>` line, added by [renderFeature].
 const _templates = <String, String>{
   'lib/data/models/{{snake}}/{{snake}}_item_model.dart': r'''
 //
-// Wire model for one item of `GET /{{kebab}}-items`. `checked: true` makes a
-// shape mismatch a `ParseFailure` that names the class and the key.
+// Wire models of `GET /v1/{{kebab}}-items`. `checked: true` makes a shape mismatch
+// a `ParseFailure` that names the class and the key.
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+
+import '../../../domain/time/offset_time.dart';
+import '../offset_time_converter.dart';
 
 part '{{snake}}_item_model.g.dart';
 
 @JsonSerializable(checked: true, createToJson: false)
+class {{Pascal}}ItemPageModel extends Equatable {
+  const {{Pascal}}ItemPageModel({required this.items, required this.nextCursor});
+
+  factory {{Pascal}}ItemPageModel.fromJson(Map<String, dynamic> json) =>
+      _${{Pascal}}ItemPageModelFromJson(json);
+
+  final List<{{Pascal}}ItemModel> items;
+  final String? nextCursor;
+
+  @override
+  List<Object?> get props => [items, nextCursor];
+}
+
+@JsonSerializable(checked: true, createToJson: false)
+@OffsetTimeConverter()
 class {{Pascal}}ItemModel extends Equatable {
-  const {{Pascal}}ItemModel({required this.id, required this.name});
+  const {{Pascal}}ItemModel({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
 
   factory {{Pascal}}ItemModel.fromJson(Map<String, dynamic> json) =>
       _${{Pascal}}ItemModelFromJson(json);
 
-  final int id;
+  final String id;
   final String name;
+  final OffsetTime createdAt;
 
   @override
-  List<Object?> get props => [id, name];
+  List<Object?> get props => [id, name, createdAt];
 }
 ''',
   'lib/features/{{snake}}/domain/{{snake}}_item.dart': r'''
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/time/offset_time.dart';
+
 /// What the app means by an item. Pure Dart: the JSON shape stays in
 /// `{{Pascal}}ItemModel`, in the data layer.
 class {{Pascal}}Item extends Equatable {
-  const {{Pascal}}Item({required this.id, required this.name});
+  const {{Pascal}}Item({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
 
-  final int id;
+  final String id;
   final String name;
+  final OffsetTime createdAt;
 
   @override
-  List<Object?> get props => [id, name];
+  List<Object?> get props => [id, name, createdAt];
+}
+
+/// A page of the list, or the pages read so far as one.
+class {{Pascal}}ItemPage extends Equatable {
+  const {{Pascal}}ItemPage({this.items = const [], this.nextCursor});
+
+  final List<{{Pascal}}Item> items;
+
+  /// Where the next page starts; null after the last one.
+  final String? nextCursor;
+
+  {{Pascal}}ItemPage followedBy({{Pascal}}ItemPage next) => {{Pascal}}ItemPage(
+    items: [...items, ...next.items],
+    nextCursor: next.nextCursor,
+  );
+
+  @override
+  List<Object?> get props => [items, nextCursor];
 }
 ''',
   'lib/features/{{snake}}/domain/{{snake}}_repository.dart': r'''
@@ -244,7 +393,9 @@ import '{{snake}}_item.dart';
 /// Contract the presentation layer depends on. Returns a [Result]: an
 /// implementation never throws across the layer boundary.
 abstract class {{Pascal}}Repository {
-  Future<Result<List<{{Pascal}}Item>>> fetchItems();
+  /// The page at [cursor], the `nextCursor` of the one before; the first page
+  /// without one.
+  Future<Result<{{Pascal}}ItemPage>> fetchItems({String? cursor});
 }
 ''',
   'lib/features/{{snake}}/data/{{snake}}_fakes.dart': r'''
@@ -255,12 +406,22 @@ import '../../../data/sources/fake/fake_backend.dart';
 void register{{Pascal}}Fakes(FakeBackend backend) {
   backend.on(
     'GET',
-    '/{{kebab}}-items',
-    (_) => [
-      {'id': 1, 'name': 'First'},
-      {'id': 2, 'name': 'Second'},
-      {'id': 3, 'name': 'Third'},
-    ],
+    '/v1/{{kebab}}-items',
+    (_) => {
+      'items': [
+        {
+          'id': '7c1d2f7a-9d0b-4b52-9f0f-1d4c5b6a7e80',
+          'name': 'Second',
+          'createdAt': '2026-12-30T21:04:00+07:00',
+        },
+        {
+          'id': '2b9e4a10-5c3f-4e6d-8a7b-0f1e2d3c4b5a',
+          'name': 'First',
+          'createdAt': '2026-12-29T08:30:00+07:00',
+        },
+      ],
+      'nextCursor': null,
+    },
   );
 }
 ''',
@@ -278,14 +439,18 @@ class {{Pascal}}RepositoryImpl extends BaseRepository implements {{Pascal}}Repos
   final BaseApi api;
 
   @override
-  Future<Result<List<{{Pascal}}Item>>> fetchItems() => request(
-    () async => (await api.fetch{{Pascal}}Items()).map(_toEntity).toList(),
-  );
+  Future<Result<{{Pascal}}ItemPage>> fetchItems({String? cursor}) =>
+      request(() async => _toPage(await api.fetch{{Pascal}}Items(cursor: cursor)));
 
   // The mapping lives here, not on the model: `data/` must not import a
   // feature.
-  static {{Pascal}}Item _toEntity({{Pascal}}ItemModel model) =>
-      {{Pascal}}Item(id: model.id, name: model.name);
+  static {{Pascal}}ItemPage _toPage({{Pascal}}ItemPageModel model) => {{Pascal}}ItemPage(
+    items: [for (final item in model.items) toEntity(item)],
+    nextCursor: model.nextCursor,
+  );
+
+  static {{Pascal}}Item toEntity({{Pascal}}ItemModel model) =>
+      {{Pascal}}Item(id: model.id, name: model.name, createdAt: model.createdAt);
 }
 ''',
   'lib/features/{{snake}}/presentation/cubit/{{snake}}_state.dart': r'''
@@ -294,23 +459,28 @@ import '../../domain/{{snake}}_item.dart';
 
 class {{Pascal}}State extends BaseState {
   const {{Pascal}}State({
-    this.items = const [],
+    this.page = const {{Pascal}}ItemPage(),
     super.isLoading,
     super.error,
     super.cubitStatus,
   });
 
-  final List<{{Pascal}}Item> items;
+  /// The pages read so far.
+  final {{Pascal}}ItemPage page;
+
+  List<{{Pascal}}Item> get items => page.items;
+
+  bool get hasMore => page.nextCursor != null;
 
   @override
   {{Pascal}}State copyWith({
-    List<{{Pascal}}Item>? items,
+    {{Pascal}}ItemPage? page,
     bool? isLoading,
     Object? error = BaseState.errorSentinel,
     CubitStatus? cubitStatus,
   }) {
     return {{Pascal}}State(
-      items: items ?? this.items,
+      page: page ?? this.page,
       isLoading: isLoading ?? this.isLoading,
       error: resolveError(error),
       cubitStatus: cubitStatus ?? this.cubitStatus,
@@ -318,12 +488,13 @@ class {{Pascal}}State extends BaseState {
   }
 
   @override
-  List<Object?> get props => [...super.props, items];
+  List<Object?> get props => [...super.props, page];
 }
 ''',
   'lib/features/{{snake}}/presentation/cubit/{{snake}}_cubit.dart': r'''
 import '../../../../core/exceptions/result.dart';
 import '../../../cubit/cubit.dart';
+import '../../domain/{{snake}}_item.dart';
 import '../../domain/{{snake}}_repository.dart';
 import '{{snake}}_state.dart';
 
@@ -332,20 +503,30 @@ class {{Pascal}}Cubit extends BaseCubit<{{Pascal}}State> {
 
   final {{Pascal}}Repository _repository;
 
-  /// A second call while the first is still loading does nothing.
-  Future<void> load() => runExclusive(() async {
+  /// Reads the list from its start. A second call while the first is still
+  /// loading does nothing.
+  Future<void> load() =>
+      runExclusive(() => _read(after: const {{Pascal}}ItemPage()));
+
+  /// Reads the next page, for a list scrolled to its end. Does nothing after
+  /// the last one.
+  Future<void> loadMore() => runExclusive(() async {
+    if (state.hasMore) await _read(after: state.page);
+  });
+
+  Future<void> _read({required {{Pascal}}ItemPage after}) async {
     // `error: null` — a new attempt must not keep the last attempt's error.
     emit(state.copyWith(isLoading: true, error: null));
-    final result = await _repository.fetchItems();
+    final result = await _repository.fetchItems(cursor: after.nextCursor);
     // The page may be gone by now; emitting on a closed cubit throws.
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
-        emit(state.copyWith(isLoading: false, items: value));
+        emit(state.copyWith(isLoading: false, page: after.followedBy(value)));
       case Err(:final failure):
         showFailure(failure);
     }
-  });
+  }
 }
 ''',
   'test/unit/features/{{snake}}/{{snake}}_cubit_test.dart': r'''
@@ -355,6 +536,7 @@ import 'dart:ui';
 import 'package:{{package}}/core/exceptions/failure.dart';
 import 'package:{{package}}/data/sources/base_api.dart';
 import 'package:{{package}}/data/sources/fake/fake_backend.dart';
+import 'package:{{package}}/domain/time/offset_time.dart';
 import 'package:{{package}}/features/{{snake}}/data/{{snake}}_fakes.dart';
 import 'package:{{package}}/features/{{snake}}/data/{{snake}}_repository_impl.dart';
 import 'package:{{package}}/features/{{snake}}/domain/{{snake}}_item.dart';
@@ -383,30 +565,94 @@ import '../../../support/fake_http_adapter.dart';
   return cubit;
 }
 
+const _time = '2026-12-30T21:04:00+07:00';
+
+Map<String, Object?> _itemJson(String name) => {
+  'id': 'id-$name',
+  'name': name,
+  'createdAt': _time,
+};
+
+ResponseBody _page(List<String> names, {String? nextCursor}) => jsonResponse({
+  'items': [for (final name in names) _itemJson(name)],
+  'nextCursor': nextCursor,
+});
+
 void main() {
   // With no router registered, the cubit's texts are the English ones.
   final en = lookupAppLocalizations(const Locale('en'));
-  const items = [
-    {'id': 1, 'name': 'First'},
-    {'id': 2, 'name': 'Second'},
-  ];
 
   test('load puts the items in the state', () async {
-    final cubit = _cubitAnswering((_) => jsonResponse(items));
+    final cubit = _cubitAnswering((_) => _page(['First', 'Second']));
 
     await cubit.load();
 
-    expect(cubit.state.items, const [
-      {{Pascal}}Item(id: 1, name: 'First'),
-      {{Pascal}}Item(id: 2, name: 'Second'),
+    expect(cubit.state.items, [
+      for (final name in ['First', 'Second'])
+        {{Pascal}}Item(
+          id: 'id-$name',
+          name: name,
+          createdAt: OffsetTime.parse(_time),
+        ),
     ]);
     expect(cubit.state.isLoading, isFalse);
     expect(cubit.state.error, isNull);
   });
 
+  test('loadMore adds the next page, and stops after the last', () async {
+    final cursors = <Object?>[];
+    final cubit = _cubitAnswering((options) {
+      final cursor = options.queryParameters['cursor'];
+      cursors.add(cursor);
+      return cursor == null
+          ? _page(['First'], nextCursor: 'two')
+          : _page(['Second']);
+    });
+
+    await cubit.load();
+    expect(cubit.state.hasMore, isTrue);
+    await cubit.loadMore();
+    await cubit.loadMore();
+
+    expect(cursors, [null, 'two']);
+    expect(cubit.state.items.map((item) => item.name), ['First', 'Second']);
+    expect(cubit.state.hasMore, isFalse);
+  });
+
+  test('a page that fails leaves the ones before, to try again', () async {
+    var calls = 0;
+    final cubit = _cubitAnswering(
+      (_) => switch (++calls) {
+        1 => _page(['First'], nextCursor: 'two'),
+        2 => jsonResponse({'code': 'unavailable', 'message': ''}, status: 503),
+        _ => _page(['Second']),
+      },
+    );
+    await cubit.load();
+
+    await cubit.loadMore();
+    expect(cubit.state.error, en.error_try_later);
+    expect(cubit.state.items, hasLength(1));
+
+    await cubit.loadMore();
+    expect(cubit.state.error, isNull);
+    expect(cubit.state.items, hasLength(2));
+  });
+
+  test('a new load starts the list over', () async {
+    final cubit = _cubitAnswering((_) => _page(['First'], nextCursor: 'two'));
+    await cubit.load();
+    await cubit.loadMore();
+    expect(cubit.state.items, hasLength(2));
+
+    await cubit.load();
+
+    expect(cubit.state.items, hasLength(1));
+  });
+
   test('a failed load shows the text of the failure kind', () async {
     final cubit = _cubitAnswering(
-      (_) => jsonResponse({'message': 'Quota reached'}, status: 503),
+      (_) => jsonResponse({'code': 'unavailable', 'message': ''}, status: 503),
     );
 
     await cubit.load();
@@ -434,8 +680,8 @@ void main() {
     var calls = 0;
     final cubit = _cubitAnswering(
       (_) => ++calls == 1
-          ? jsonResponse({'message': 'Busy'}, status: 503)
-          : jsonResponse(items),
+          ? jsonResponse({'code': 'unavailable', 'message': ''}, status: 503)
+          : _page(['First', 'Second']),
     );
     await cubit.load();
     expect(cubit.state.error, en.error_try_later);
@@ -452,9 +698,12 @@ void main() {
 
   test('an item of the wrong shape is a ParseFailure naming its key', () async {
     final repository = _repositoryAnswering(
-      (_) => jsonResponse([
-        {'id': 1},
-      ]),
+      (_) => jsonResponse({
+        'items': [
+          {'id': 'one', 'createdAt': _time},
+        ],
+        'nextCursor': null,
+      }),
     );
 
     final failure = (await repository.fetchItems()).failureOrNull;
@@ -475,7 +724,7 @@ void main() {
     final result = await {{Pascal}}RepositoryImpl(api: BaseApi(dio)).fetchItems();
 
     expect(result.failureOrNull, isNull);
-    expect(result.valueOrNull, isNotEmpty);
+    expect(result.valueOrNull?.items, isNotEmpty);
   });
 }
 ''',

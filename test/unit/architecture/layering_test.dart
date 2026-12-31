@@ -8,8 +8,13 @@ import 'package:path/path.dart' as p;
 /// Folders under `lib/features/` that every feature may import.
 const _sharedFeatureFolders = {'cubit', 'common', 'widgets'};
 
-/// Packages a `domain/` folder must not import: it is pure Dart.
+/// The layers under the features.
+const _belowFeatures = ['lib/core/', 'lib/domain/', 'lib/data/'];
+
+/// What a `domain/` folder must not import: it is pure Dart, and `data/`
+/// depends on it.
 const _notInDomain = [
+  'lib/data/',
   'package:flutter/',
   'package:flutter_',
   'package:dio/',
@@ -77,10 +82,10 @@ void main() {
   final package = _packageName();
   final files = _libFiles();
 
-  test('core/ and data/ never import a feature', () {
+  test('core/, domain/ and data/ never import a feature', () {
     final broken = [
       for (final file in files)
-        if (file.startsWith('lib/core/') || file.startsWith('lib/data/'))
+        if (_belowFeatures.any(file.startsWith))
           for (final target in _imports(file, package))
             if (target.startsWith('lib/features/')) '$file → $target',
     ];
@@ -104,10 +109,10 @@ void main() {
     expect(broken, isEmpty);
   });
 
-  test('domain/ is pure Dart', () {
+  test('domain/ is pure Dart, and knows no source of data', () {
     final broken = [
       for (final file in files)
-        if (_featureOf(file) != null && file.contains('/domain/'))
+        if (file.contains('/domain/'))
           for (final target in _imports(file, package))
             if (_notInDomain.any(target.startsWith)) '$file → $target',
     ];

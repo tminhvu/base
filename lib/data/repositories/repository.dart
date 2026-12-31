@@ -107,13 +107,14 @@ abstract class BaseRepository {
   Failure _mapBadResponse(Response<dynamic>? response, StackTrace st) {
     final statusCode = response?.statusCode;
     final body = response?.data;
+    ErrorModel? model() =>
+        body is Map<String, dynamic> ? _tryParseError(body) : null;
     switch (statusCode) {
       case 401:
-        final model = body is Map<String, dynamic>
-            ? _tryParseError(body)
-            : null;
+        final error = model();
         return UnauthorizedFailure(
-          model?.message ?? 'Unauthorized',
+          error?.message ?? 'Unauthorized',
+          errorCode: error?.code,
           stackTrace: st,
         );
       case 500:
@@ -121,14 +122,14 @@ abstract class BaseRepository {
         return ServerFailure(
           'Internal server error',
           statusCode: statusCode,
-          errorCode: 'internalServerError',
+          errorCode: model()?.code ?? 'internalServerError',
           stackTrace: st,
         );
       case 503:
         return ServerFailure(
           'Server maintenance',
           statusCode: statusCode,
-          errorCode: 'serverMaintenance',
+          errorCode: model()?.code ?? 'serverMaintenance',
           stackTrace: st,
         );
       default:
@@ -158,7 +159,7 @@ abstract class BaseRepository {
       return ServerFailure(
         model.message ?? model.error ?? 'Request failed',
         statusCode: model.statusCode ?? statusCode,
-        errorCode: model.error,
+        errorCode: model.code ?? model.error,
         stackTrace: st,
       );
     }

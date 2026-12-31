@@ -2,7 +2,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../features/contract_differences/presentation/contract_differences_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/sample/presentation/sample_page.dart';
 import 'page_route_animation.dart';
 
 part 'app_router.gr.dart';
@@ -22,6 +24,10 @@ class AppRouter extends RootStackRouter {
     // Placeholder home — replace with the app's real boot flow
     // (e.g. SplashRoute initial → ... → HomeRoute).
     routeWithFadeTransition(page: HomeRoute.page, initial: true),
+    // For developers: where the backend differs from `api.openapi.yaml`.
+    routeWithSlidingTransition(page: ContractDifferencesRoute.page),
+    // EXAMPLE — the sample feature's page. Delete with the feature.
+    routeWithSlidingTransition(page: SampleRoute.page),
     // EXAMPLE — add more feature routes:
     // routeWithSlidingTransition(page: SettingsRoute.page),
     // routeWithScaleFadeTransition(page: PaywallRoute.page),

@@ -1,11 +1,13 @@
 // lib/app/di/di.dart
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_performance/firebase_performance.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
@@ -17,20 +19,36 @@ import '../../core/exceptions/error_text.dart';
 import '../../core/exceptions/failure.dart';
 import '../../core/exceptions/failure_logger.dart';
 import '../../core/remote_config/remote_config_manager.dart';
+import '../../core/shared/utils/app_version.dart';
 import '../../core/shared/utils/boot_timeline.dart';
 import '../../core/shared/utils/crash_reporter.dart';
+import '../../data/contract/contract_watch.dart';
+import '../../data/contract/drift_contract_differences.dart';
 import '../../data/services/fcm_service.dart';
 import '../../data/services/local_notification_service.dart';
+import '../../data/sources/app_build_interceptor.dart';
+import '../../data/sources/auth_interceptor.dart';
+import '../../data/sources/auth_token_source.dart';
 import '../../data/sources/base_api.dart';
+import '../../data/sources/contract_interceptor.dart';
 import '../../data/sources/database/app_database.dart';
+import '../../data/sources/dev_server_token_source.dart';
 import '../../data/sources/dio_factory.dart';
 import '../../data/sources/fake/fake_backend.dart';
+import '../../data/sources/firebase_token_source.dart';
 import '../../data/sources/local_data_source.dart';
 import '../../data/sources/performance_interceptor.dart';
+import '../../domain/contract/contract_differences.dart';
+import '../../features/contract_differences/presentation/cubit/contract_differences_cubit.dart';
 import '../../features/sample/data/sample_fakes.dart';
+import '../../features/sample/data/sample_item_creator_fakes.dart';
+import '../../features/sample/data/sample_item_creator_impl.dart';
 import '../../features/sample/data/sample_repository_impl.dart';
+import '../../features/sample/domain/sample_item_creator.dart';
 import '../../features/sample/domain/sample_repository.dart';
+import '../../features/sample/presentation/cubit/add_sample_item_cubit.dart';
 import '../../features/sample/presentation/cubit/sample_cubit.dart';
+import '../../gen/assets.gen.dart';
 import '../app_config.dart';
 import '../navigation/app_router.dart';
 import '../start_step.dart';
@@ -51,33 +69,42 @@ final getIt = GetIt.instance;
 /// the first dispose ("Cannot emit new states after calling close").
 ///
 /// [useFakeBackend] is the build's `FAKE_API` define; a test passes `true` to
-/// run the whole graph with no network.
+/// run the whole graph with no network. [devServer] is its `DEV_SERVER_URL`,
+/// asked in place of [baseUrl] in the dev flavor.
 Future<void> configDependencies({
   required Env env,
   required String baseUrl,
   bool useFakeBackend = fakeApiRequested,
+  String devServer = devServerAddress,
 }) async {
   // ---- Env ----
   // Active flavor, resolvable anywhere via `getIt<Env>()`.
   getIt.registerSingleton<Env>(env);
 
+  // Secure storage → tokens, API keys, PII. Before the network, whose token
+  // can be in it.
+  getIt.registerSingleton<FlutterSecureStorage>(const FlutterSecureStorage());
+
   // ---- Networking ----
+  // The fake backend answers in place of the network: dev flavor only, built
+  // with `--dart-define=FAKE_API=true`. A developer menu changes
+  // `getIt<FakeBackend>().config` to make every answer slow or failing.
+  final fakeBackend = env == Env.dev && useFakeBackend ? FakeBackend() : null;
+  final usesDevServer = env == Env.dev && devServer.isNotEmpty;
   // Interceptors live in DioFactory. Add endpoints to BaseApi, then rerun
   // build_runner. A second backend gets its own Dio + @RestApi class.
-  // An app with a login adds `AuthInterceptor` here (see its file header).
   final dio = DioFactory.build(
     env: env,
-    baseUrl: baseUrl,
+    baseUrl: usesDevServer ? devServer : baseUrl,
     interceptors: [
+      // The fake backend knows no user, and its answers have a test.
+      if (fakeBackend == null)
+        ..._ownBackendInterceptors(usesDevServer: usesDevServer),
       // Request times and statuses in Firebase Performance Monitoring.
       if (AppConfig.getInstance().firebaseReady)
         PerformanceInterceptor(FirebasePerformance.instance),
     ],
   );
-  // The fake backend answers in place of the network: dev flavor only, built
-  // with `--dart-define=FAKE_API=true`. A developer menu changes
-  // `getIt<FakeBackend>().config` to make every answer slow or failing.
-  final fakeBackend = env == Env.dev && useFakeBackend ? FakeBackend() : null;
   if (fakeBackend != null) {
     dio.httpClientAdapter = fakeBackend;
     getIt.registerSingleton<FakeBackend>(fakeBackend);
@@ -94,9 +121,6 @@ Future<void> configDependencies({
   getIt.registerSingleton<LocalDataSource>(
     LocalDataSourceImpl(sharedPreferences),
   );
-
-  // Secure storage → tokens, API keys, PII.
-  getIt.registerSingleton<FlutterSecureStorage>(const FlutterSecureStorage());
 
   // Drift — opens the sqlite file on first access. Lazy so tests can
   // override with `AppDatabase.forTesting(NativeDatabase.memory())` via
@@ -127,6 +151,15 @@ Future<void> configDependencies({
 
   getIt.registerLazySingleton<ConnectivityService>(ConnectivityService.new);
 
+  // Where the backend was different from `api.openapi.yaml`, and the page for
+  // developers that lists it.
+  getIt.registerLazySingleton<ContractDifferences>(
+    () => DriftContractDifferences(database: getIt<AppDatabase>()),
+  );
+  getIt.registerFactory<ContractDifferencesCubit>(
+    () => ContractDifferencesCubit(getIt<ContractDifferences>()),
+  );
+
   // ---- Features ----
   // One block per feature. `dart run tool/new_feature.dart <name>` writes a
   // feature in the sample's shape and adds its block here.
@@ -142,9 +175,46 @@ Future<void> configDependencies({
   getIt.registerFactory<SampleCubit>(
     () => SampleCubit(getIt<SampleRepository>()),
   );
-  if (fakeBackend != null) registerSampleFakes(fakeBackend);
+  getIt.registerLazySingleton<SampleItemCreator>(
+    () => SampleItemCreatorImpl(api: getIt<BaseApi>()),
+  );
+  getIt.registerFactory<AddSampleItemCubit>(
+    () => AddSampleItemCubit(getIt<SampleItemCreator>()),
+  );
+  if (fakeBackend != null) {
+    registerSampleFakes(fakeBackend);
+    registerSampleItemCreatorFakes(fakeBackend);
+  }
 
   // new-feature:registrations (tool/new_feature.dart inserts above this line)
+}
+
+/// What every request to the app's own backend carries (`api.openapi.yaml`,
+/// "Users"), and the check of what it answers. An app that asks someone else's
+/// API leaves them out: a user's token is for the app's own backend alone.
+List<Interceptor> _ownBackendInterceptors({required bool usesDevServer}) {
+  getIt.registerLazySingleton<AuthTokenSource>(
+    () => usesDevServer
+        ? DevServerTokenSource(storage: getIt<FlutterSecureStorage>())
+        : FirebaseTokenSource(
+            isFirebaseReady: () => AppConfig.getInstance().firebaseReady,
+            auth: getIt.call<FirebaseAuth>,
+          ),
+  );
+  getIt.registerLazySingleton<ContractWatch>(
+    () => ContractWatch(
+      readContract: () => rootBundle.loadString(AppAssets.contract.contract),
+      differences: getIt.call<ContractDifferences>,
+    ),
+  );
+  return [
+    AppBuildInterceptor(
+      platform: Platform.isIOS ? 'ios' : 'android',
+      readBuildNumber: readBuildNumber,
+    ),
+    AuthInterceptor(tokens: getIt<AuthTokenSource>()),
+    ContractInterceptor(getIt.call<ContractWatch>),
+  ];
 }
 
 /// The phone's preferences store, or null when it can't be opened: a throw

@@ -102,10 +102,14 @@ class ServerFailure extends Failure {
   List<Object?> get props => [...super.props, statusCode];
 }
 
-/// 401 — missing / expired credentials.
+/// 401 — missing / expired credentials. [errorCode] is the body's code,
+/// `unauthorized` when it gave none.
 class UnauthorizedFailure extends ServerFailure {
-  const UnauthorizedFailure(super.message, {super.stackTrace})
-    : super(statusCode: 401, errorCode: 'unauthorized');
+  const UnauthorizedFailure(
+    super.message, {
+    String? errorCode,
+    super.stackTrace,
+  }) : super(statusCode: 401, errorCode: errorCode ?? 'unauthorized');
 
   @override
   FailureKind get kind => FailureKind.signInAgain;

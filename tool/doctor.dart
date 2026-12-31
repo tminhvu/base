@@ -21,6 +21,9 @@ void main() {
   exit(leftovers.isEmpty ? 0 : 1);
 }
 
+const _noFirebaseInDev = 'missing; the dev app runs without Firebase';
+const _prodFails = 'missing; prod builds fail';
+
 /// One thing that is still the template's.
 class Leftover {
   const Leftover(this.id, this.where, this.what);
@@ -95,16 +98,30 @@ List<Leftover> findLeftovers(Directory root) {
     'the Remote Config key prefix is still `app000_`',
   );
 
-  for (final path in const [
-    'android/app/src/dev/google-services.json',
-    'android/app/src/prod/google-services.json',
-    'ios/config/dev/GoogleService-Info.plist',
-    'ios/config/prod/GoogleService-Info.plist',
-  ]) {
+  whenContains(
+    'api.openapi.yaml',
+    'example.com',
+    'placeholder-url',
+    'the server addresses are placeholders',
+  );
+  whenContains(
+    'api.openapi.yaml',
+    '/v1/sample-items',
+    'sample-operations',
+    'the example operations are still in the YAML',
+  );
+
+  const firebaseFiles = {
+    'android/app/src/dev/google-services.json': _noFirebaseInDev,
+    'android/app/src/prod/google-services.json': _prodFails,
+    'ios/config/dev/GoogleService-Info.plist': _noFirebaseInDev,
+    'ios/config/prod/GoogleService-Info.plist': _prodFails,
+  };
+  firebaseFiles.forEach((path, what) {
     if (!File('${root.path}/$path').existsSync()) {
-      found.add(Leftover('firebase-config', path, 'missing; builds fail'));
+      found.add(Leftover('firebase-config', path, what));
     }
-  }
+  });
 
   if (Directory('${root.path}/lib/features/sample').existsSync()) {
     found.add(

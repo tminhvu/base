@@ -1,0 +1,289 @@
+openapi: 3.1.0
+
+info:
+  title: Base App API
+  version: 1.0.0
+  description: |
+    What the app sends, and what it gets back.
+
+    Everything here can be seen from outside: a request, its answer, a limit, an
+    order, or what a later request shows. How an answer is made is not part of this
+    document. The rules that hold everywhere come first, then each operation with
+    the part of the app it is for.
+
+    ## Decided by the app team
+
+    - **Sensitive information:** names, emails, what a user writes, and tokens. It
+      should not be logged.
+
+    ## Users
+
+    - The app calls this API with one credential: `Authorization: Bearer
+      <Firebase ID token>`. `X-App-Build` and `X-App-Platform` go with every
+      request too.
+    - There is always a user. One who has not signed in is a Firebase guest.
+    - The account is the token's `uid`. The first request with a new `uid` is
+      answered as for a user who has done nothing yet.
+    - Everything answered is the caller's own. An id of another account gets a
+      `404`, the same as one that does not exist.
+
+    ## Ids and repeats
+
+    - The app makes the id of everything the user makes: a UUID, version 4, in
+      lower case.
+    - **Every write can be sent again.** Once a request has succeeded, a repeat
+      with the same id gets the same answer and changes nothing, whatever else it
+      holds. **One that failed counts as new when it is sent again.** Two at the
+      same moment count as one.
+    - A write without an id of its own says in its operation what a repeat gets.
+    - Once a write has answered `2xx`, the caller's next read shows it.
+
+    ## Time and days
+
+    - A time is written with the user's offset: `2026-12-30T21:04:00+07:00`. It
+      comes back as it was sent.
+    - **Its date, as written, is the user's day** for that record, wherever the
+      user is and whenever the record arrives.
+
+    ## Conventions
+
+    | Topic | Rule |
+    |---|---|
+    | Names | camelCase, in requests and answers |
+    | `null` | a field under `required` is always there. When it has no value it is `null` |
+    | Paged lists | `cursor` is the last page's `nextCursor`, which is `null` on the last page. Nothing is repeated or skipped across the pages |
+    | Changes | they only add. No operation, field or value goes away or changes its meaning, and nothing new is required in a request |
+    | New fields | the app ignores a field it does not know |
+
+    **A new value of an `enum`** never breaks an older app:
+
+    | Where | What an app that does not know it does |
+    |---|---|
+    | an error's `code` | goes by the status |
+
+    Every other `enum` is complete.
+
+    ## Errors
+
+    Every error has an `Error` body: a `code`, and a `message` for logs. The
+    `message` is never shown to the user and repeats nothing the user sent. The app
+    decides what the user can do from the status, and tells cases of one status
+    apart by the `code`.
+
+    | Status | `code` | When |
+    |---|---|---|
+    | 400 | `badRequest` | the request does not follow this document |
+    | 401 | `tokenInvalid` | the token is missing, expired or not genuine |
+    | 404 | `notFound` | no such id for this caller |
+    | 426 | `updateRequired` | this build of the app is too old |
+    | 429 | `tooManyRequests` | too many requests in a short time |
+    | 503 | `unavailable` | no answer can be given now |
+
+# TODO(human): the real addresses, here and in lib/app/app_config.dart.
+servers:
+  - url: https://api-dev.example.com
+    description: Development
+  - url: https://api.example.com
+    description: Production
+
+security:
+  - FirebaseAuth: []
+
+tags:
+  - name: sample
+    description: EXAMPLE. A list the user adds to. Delete it with the sample feature.
+
+paths:
+
+  /v1/sample-items:
+    parameters:
+      - $ref: '#/components/parameters/AppBuild'
+      - $ref: '#/components/parameters/AppPlatform'
+    get:
+      tags: [sample]
+      operationId: listSampleItems
+      summary: The user's sample items
+      description: |
+        **For:** the sample page.
+
+        The newest first, 20 on a page.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of them. Empty for a user who has none.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SampleItemPage' }
+              example:
+                items:
+                  - id: 7c1d2f7a-9d0b-4b52-9f0f-1d4c5b6a7e80
+                    name: Second
+                    createdAt: '2026-12-30T21:04:00+07:00'
+                  - id: 2b9e4a10-5c3f-4e6d-8a7b-0f1e2d3c4b5a
+                    name: First
+                    createdAt: '2026-12-29T08:30:00+07:00'
+                nextCursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '426': { $ref: '#/components/responses/UpdateRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+    post:
+      tags: [sample]
+      operationId: createSampleItem
+      summary: Add a sample item
+      description: |
+        **For:** the sample page.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SampleItem' }
+            example:
+              id: 0d6f1c3e-8a2b-4c5d-9e7f-6a5b4c3d2e1f
+              name: Third
+              createdAt: '2026-12-31T09:15:00+07:00'
+      responses:
+        '200':
+          description: The item as it is kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SampleItem' }
+              example:
+                id: 0d6f1c3e-8a2b-4c5d-9e7f-6a5b4c3d2e1f
+                name: Third
+                createdAt: '2026-12-31T09:15:00+07:00'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '426': { $ref: '#/components/responses/UpdateRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  # new-feature:operations (tool/new_feature.dart inserts above this line)
+
+components:
+
+  securitySchemes:
+    FirebaseAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A Firebase ID token, a guest's or a signed-in user's.
+
+  parameters:
+    AppBuild:
+      name: X-App-Build
+      in: header
+      required: true
+      description: The app's build number.
+      schema:
+        type: integer
+        examples: [12]
+    AppPlatform:
+      name: X-App-Platform
+      in: header
+      required: true
+      schema:
+        type: string
+        enum: [android, ios]
+    Cursor:
+      name: cursor
+      in: query
+      description: The `nextCursor` of the page before. Left out for the first.
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: The request does not follow this document. The app does not send it again.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: The app renews the token once and asks again.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: No such id for this caller.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpdateRequired:
+      description: This build of the app is too old. The app asks the user to update it.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: The app asked too fast.
+      headers:
+        Retry-After:
+          required: false
+          schema: { $ref: '#/components/schemas/RetryAfter' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServiceUnavailable:
+      description: No answer can be given now. The user can try again.
+      headers:
+        Retry-After:
+          required: false
+          schema: { $ref: '#/components/schemas/RetryAfter' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+
+    RecordId:
+      type: string
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      description: A UUID, version 4, in lower case.
+
+    Time:
+      type: string
+      format: date-time
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:\d{2}$'
+      description: With an offset, never `Z`. See "Time and days".
+
+    RetryAfter:
+      type: integer
+      minimum: 0
+      description: How many seconds to wait before asking again.
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: From the table under "Errors".
+          examples: [notFound]
+        message:
+          type: string
+          description: For logs. Never shown to the user.
+
+    SampleItem:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/RecordId' }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        createdAt: { $ref: '#/components/schemas/Time' }
+
+    SampleItemPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SampleItem' }
+        nextCursor:
+          type: [string, 'null']
+
+    # new-feature:schemas (tool/new_feature.dart inserts above this line)

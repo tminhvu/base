@@ -10,6 +10,7 @@ import '../../../tool/rename_app.dart' as rename_app;
 /// The files the tool rewrites.
 const _files = [
   'pubspec.yaml',
+  'api.openapi.yaml',
   'lib/core/constants/const_globals.dart',
   'lib/core/remote_config/remote_config_manager.dart',
   'lib/l10n/intl_en.arb',
@@ -54,6 +55,7 @@ void main() {
     Directory.current = repo;
 
     expect(read('pubspec.yaml'), contains('name: my_app'));
+    expect(read('api.openapi.yaml'), contains('title: "My App API"'));
     expect(
       read('test/unit/core/exceptions/result_test.dart'),
       contains("import 'package:my_app/core/exceptions/result.dart';"),

@@ -1,12 +1,7 @@
 // lib/data/sources/auth_interceptor.dart
 //
-// Opt-in: an app with a login passes it to `DioFactory.build`:
-//
-//   DioFactory.build(
-//     env: env,
-//     baseUrl: baseUrl,
-//     interceptors: [AuthInterceptor(tokens: getIt<AuthTokenSource>())],
-//   );
+// Passed to `DioFactory.build` in `lib/app/di/di.dart`, with the token source
+// of the app's own backend.
 
 import 'package:dio/dio.dart';
 
@@ -52,6 +47,15 @@ class AuthInterceptor extends QueuedInterceptor {
       if (token != null) {
         options.headers[_header] = _bearer(token);
       }
+    } on AuthTokenUnavailable catch (error) {
+      handler.reject(
+        DioException.connectionError(
+          requestOptions: options,
+          reason: 'no token to send: $error',
+          error: error,
+        ),
+      );
+      return;
     } on Object catch (error, st) {
       // The token store failed (e.g. the keystore). Fail this request rather
       // than leave it, and the queue behind it, waiting forever.

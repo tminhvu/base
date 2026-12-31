@@ -206,6 +206,23 @@ void main() {
     },
   );
 
+  test('a token that can’t be had now fails as no connection', () async {
+    final tokens = _Tokens()..readError = const AuthTokenUnavailable('offline');
+    final adapter = FakeHttpAdapter((_) => jsonResponse({'ok': true}));
+
+    await expectLater(
+      dioWith(tokens, adapter).get<dynamic>('/me'),
+      throwsA(
+        isA<DioException>().having(
+          (e) => e.type,
+          'type',
+          DioExceptionType.connectionError,
+        ),
+      ),
+    );
+    expect(adapter.requests, isEmpty);
+  });
+
   test('other errors pass through without a refresh', () async {
     final tokens = _Tokens(token: 'abc');
     final dio = dioWith(

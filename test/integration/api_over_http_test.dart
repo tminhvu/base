@@ -8,10 +8,10 @@ import 'package:base_app/core/exceptions/result.dart';
 import 'package:base_app/data/sources/base_api.dart';
 import 'package:base_app/data/sources/dio_factory.dart';
 import 'package:base_app/features/sample/data/sample_repository_impl.dart';
-import 'package:base_app/features/sample/domain/sample_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/local_server.dart';
+import '../support/sample_items.dart';
 
 void main() {
   late LocalServer server;
@@ -30,14 +30,12 @@ void main() {
   });
 
   test('a JSON answer becomes entities', () async {
-    server.handler = (request) => respondJson(request, [
-      {'id': 1, 'name': 'First'},
-    ]);
+    server.handler = (request) => respondJson(request, sampleItemPageJson);
 
     final result = await repository().fetchItems();
 
-    expect(result, const Ok([SampleItem(id: 1, name: 'First')]));
-    expect(server.requests, ['GET /sample-items']);
+    expect(result, Ok(sampleItemPage));
+    expect(server.requests, ['GET /v1/sample-items']);
   });
 
   test('a 503 is a server failure the user can try later', () async {
@@ -63,9 +61,12 @@ void main() {
   });
 
   test('an item of the wrong shape is a parse failure', () async {
-    server.handler = (request) => respondJson(request, [
-      {'id': 'one', 'name': 'First'},
-    ]);
+    server.handler = (request) => respondJson(request, {
+      ...sampleItemPageJson,
+      'items': [
+        {'id': 1, 'name': 'First', 'createdAt': '2026-12-29T08:30:00+07:00'},
+      ],
+    });
 
     final failure = (await repository().fetchItems()).failureOrNull;
 
@@ -89,7 +90,7 @@ void main() {
   test('an answer slower than the limit is a network failure', () async {
     server.handler = (request) async {
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      await respondJson(request, <Object>[]);
+      await respondJson(request, sampleItemPageJson);
     };
 
     final failure = (await repository(

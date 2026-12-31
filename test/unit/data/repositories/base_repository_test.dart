@@ -71,6 +71,16 @@ void main() {
     expect(failure.errorCode, 'Not Found');
   });
 
+  test('the code of the body tells cases of one status apart', () async {
+    for (final status in [400, 401, 404, 409, 429, 500, 503]) {
+      final failure = await failureOf(
+        _badResponse(status, {'code': 'someCase', 'message': 'Why'}),
+      );
+      expect(failure.errorCode, 'someCase', reason: '$status');
+      expect((failure as ServerFailure).statusCode, status);
+    }
+  });
+
   test('401 maps to UnauthorizedFailure', () async {
     final failure = await failureOf(
       _badResponse(401, {'message': 'Token expired'}),

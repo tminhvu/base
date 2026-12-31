@@ -7,23 +7,28 @@ import '../../domain/sample_item.dart';
 
 class SampleState extends BaseState {
   const SampleState({
-    this.items = const [],
+    this.page = const SampleItemPage(),
     super.isLoading,
     super.error,
     super.cubitStatus,
   });
 
-  final List<SampleItem> items;
+  /// The pages read so far.
+  final SampleItemPage page;
+
+  List<SampleItem> get items => page.items;
+
+  bool get hasMore => page.nextCursor != null;
 
   @override
   SampleState copyWith({
-    List<SampleItem>? items,
+    SampleItemPage? page,
     bool? isLoading,
     Object? error = BaseState.errorSentinel,
     CubitStatus? cubitStatus,
   }) {
     return SampleState(
-      items: items ?? this.items,
+      page: page ?? this.page,
       isLoading: isLoading ?? this.isLoading,
       error: resolveError(error),
       cubitStatus: cubitStatus ?? this.cubitStatus,
@@ -31,5 +36,5 @@ class SampleState extends BaseState {
   }
 
   @override
-  List<Object?> get props => [...super.props, items];
+  List<Object?> get props => [...super.props, page];
 }

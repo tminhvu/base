@@ -26,14 +26,17 @@ lib/
 │   ├── remote_config/               RemoteConfigManager + RemoteKeys
 │   ├── connectivity/                ConnectivityService (headless)
 │   └── shared/{extension,utils}/    logger, crash_reporter, l10n helper…
+├── domain/                          contracts and models several features share, pure Dart
 ├── data/                            app-wide data layer
+│   ├── contract/                    what the backend sends, held to api.openapi.yaml
 │   ├── repositories/                BaseRepository (Dio → Result)
 │   ├── services/                    LocalNotificationService, FcmService
 │   └── sources/                     BaseApi (retrofit), DioFactory, AuthInterceptor, LocalDataSource, database/
 └── features/
     ├── cubit/                       BaseCubit / BaseState
     ├── common/bloc/                 LocalizationBloc
-    ├── sample/                      compiled example feature, no page — copy its shape
+    ├── contract_differences/        for developers: where the backend differs from the YAML
+    ├── sample/                      compiled example feature — copy its shape
     └── <feature>/
         ├── data/                    <feature>_repository_impl.dart, sources, DTOs
         ├── domain/                  <feature>_repository.dart (contract), entities — pure Dart
@@ -41,13 +44,15 @@ lib/
 ```
 
 A new feature: `dart run tool/new_feature.dart <name>` writes these files in
-the sample's shape, with its test, endpoint and DI lines.
+the sample's shape, with its test, endpoint, DI lines and operation in
+`api.openapi.yaml`.
 
 Boundaries (`test/unit/architecture/layering_test.dart` fails on a break):
-- `core/` and `data/` never import `features/`.
-- `features/<a>/` never imports `features/<b>/` — share through `data/` or a
-  shared cubit (`features/cubit`, `common` and `widgets` are shared).
-- `domain/` is pure Dart: no `package:flutter`, no Dio, no Firebase.
+- `core/`, `domain/` and `data/` never import `features/`.
+- `features/<a>/` never imports `features/<b>/` — share through the top-level
+  `domain/` or a shared cubit (`features/cubit`, `common` and `widgets` are shared).
+- `domain/` is pure Dart: no `package:flutter`, no Dio, no Firebase, nothing of
+  `data/`.
 - Imports inside `lib/` are **relative** (`prefer_relative_imports`).
 
 ## Errors: Result, never throw across layers
@@ -145,11 +150,16 @@ after editing any annotated class.
 - Touch Firebase `.instance` only when `AppConfig.getInstance().firebaseReady`.
 - Permission prompts are deferred to a screen with context — never at boot.
 
-## Login tokens
+## The user's token
 
-- `AuthInterceptor` (opt-in, passed to `DioFactory.build`) sends the access
-  token and, on a 401, refreshes once and repeats the request. The app
-  implements `AuthTokenSource` (tokens in `FlutterSecureStorage`).
+- `AuthInterceptor` (in `_ownBackendInterceptors`, `lib/app/di/di.dart`) sends the
+  user's token and, on a 401, renews it once and repeats the request, a form
+  too. The token is Firebase's (`FirebaseTokenSource`: a guest until they sign
+  in), or a pretend one on the dev server (`DevServerTokenSource`). An app with a
+  login of its own writes its own `AuthTokenSource` (tokens in
+  `FlutterSecureStorage`).
+- A token that can't be had right now is an `AuthTokenUnavailable`: the request
+  fails as one without a connection.
 - The refresh call goes through a Dio WITHOUT the interceptor — on the same
   Dio a refused refresh deadlocks the error queue.
 

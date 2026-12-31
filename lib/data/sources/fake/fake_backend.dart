@@ -63,6 +63,9 @@ class FakeBackend implements HttpClientAdapter {
 
   final Map<String, FakeAnswer> _answers = {};
 
+  /// The endpoints answered, each as `METHOD /path`.
+  Iterable<String> get endpoints => _answers.keys;
+
   /// Registers the answer of `method path`, e.g. `on('GET', '/items', …)`.
   /// [path] is the endpoint's path as written in the API client.
   void on(String method, String path, FakeAnswer answer) {
@@ -90,9 +93,15 @@ class FakeBackend implements HttpClientAdapter {
           requestOptions: options,
         );
       case FakeFailure.server:
-        return _json({'message': 'fake backend: server error'}, 500);
+        return _json({
+          'code': 'fakeServer',
+          'message': 'fake backend: server error',
+        }, 500);
       case FakeFailure.unauthorized:
-        return _json({'message': 'fake backend: session over'}, 401);
+        return _json({
+          'code': 'tokenInvalid',
+          'message': 'fake backend: session over',
+        }, 401);
       case FakeFailure.badData:
         return _json({'fake': 'an answer of the wrong shape'}, 200);
       case null:
@@ -102,6 +111,7 @@ class FakeBackend implements HttpClientAdapter {
     final answer = _answers['${options.method.toUpperCase()} ${options.path}'];
     if (answer == null) {
       return _json({
+        'code': 'notFound',
         'message':
             'fake backend: no answer for '
             '${options.method} ${options.path}',

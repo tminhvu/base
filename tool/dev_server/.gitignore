@@ -1,0 +1,3 @@
+node_modules/
+# The database: what was typed while testing.
+data/

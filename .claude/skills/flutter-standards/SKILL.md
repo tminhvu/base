@@ -37,6 +37,7 @@ Everything the standard means lives there and is the single source of truth:
 | Routing | `lib/app/navigation/` (auto_route) |
 | Errors | `lib/core/exceptions/` (`Result`, `Failure`, `failure_logger`) |
 | Networking | `lib/data/sources/dio_factory.dart`, `base_api.dart`, `lib/data/repositories/repository.dart` |
+| The app and its backend | `api.openapi.yaml`, `tool/dev_server/`, `tool/contract/`, `lib/data/contract/` |
 | Storage | `lib/data/sources/local_data_source.dart`, `lib/data/sources/database/` |
 | Firebase services | `lib/core/remote_config/`, `lib/data/services/fcm_service.dart` |
 | Notifications / connectivity | `lib/data/services/local_notification_service.dart`, `lib/core/connectivity/` |

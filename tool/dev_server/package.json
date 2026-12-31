@@ -1,0 +1,17 @@
+{
+  "name": "dev-server",
+  "private": true,
+  "description": "A local server that answers api.openapi.yaml, for testing the app",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "yaml": "^2.9.1"
+  }
+}

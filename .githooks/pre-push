@@ -17,5 +17,11 @@ dart format --output=none --set-exit-if-changed lib test tool
 echo "pre-push: analyze"
 dart analyze
 
-echo "pre-push: unit tests"
+echo "pre-push: tests"
 flutter test --no-pub
+
+# The dev server's own, on a machine that uses it.
+if [ -d tool/dev_server/node_modules ]; then
+  echo "pre-push: dev server tests"
+  (cd tool/dev_server && npm test)
+fi

@@ -8,7 +8,7 @@ The Runner project has 9 build configurations: the default `Debug` /
 the matching `ios/Flutter/<Mode>-<flavor>.xcconfig` (entry point, bundle id,
 display name). Shared schemes `dev` and `prod` point at them.
 
-Run with `flutter run --flavor dev` (or `prod`); the Flutter tool maps mode +
+Run with `flutter run --flavor dev -t lib/main_dev.dart` (or `prod`); the Flutter tool maps mode +
 flavor to `Debug-dev` / `Release-prod` / … Building a plain `Debug` / `Release`
 deliberately fails at the plist copy step so a missing `--flavor` is noticed.
 
@@ -38,8 +38,8 @@ Runner build phases (already registered in `project.pbxproj`):
 
 | Phase | Runs on | Script |
 |---|---|---|
-| Copy Firebase GoogleService-Info.plist | every build | `scripts/copy-google-service.sh` (picks dev/prod from `$CONFIGURATION`) |
-| Firebase Crashlytics: upload dSYMs | `Release-*` / `Profile-*` | the Crashlytics `run` script: `${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run` (Swift package), else `${PODS_ROOT}/FirebaseCrashlytics/run` (pod); skipped if neither exists |
+| Copy Firebase GoogleService-Info.plist | every build | `scripts/copy-google-service.sh` (picks dev/prod from `$CONFIGURATION`; without its file a dev build goes on without Firebase, a prod build fails) |
+| Firebase Crashlytics: upload dSYMs | `Release-*` / `Profile-*` | the Crashlytics `run` script: `${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run` (Swift package), else `${PODS_ROOT}/FirebaseCrashlytics/run` (pod); skipped if neither exists, or in a build without Firebase |
 
 ## Push notifications (FCM) — one-time manual steps (macOS / Apple portal)
 

@@ -9,6 +9,10 @@
 #   Debug-dev / Profile-dev / Release-dev
 #   Debug-prod / Profile-prod / Release-prod
 # We derive the flavor from the suffix ("-dev" → dev, "-prod" → prod).
+#
+# A dev build without its plist goes on without Firebase, so a new app runs
+# before its Firebase projects exist. Prod never does: a store build would send
+# no crash reports, and nobody would notice.
 
 set -euo pipefail
 
@@ -26,6 +30,13 @@ esac
 
 SRC="${SRC_ROOT}/config/${FLAVOR}/GoogleService-Info.plist"
 DST="${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/GoogleService-Info.plist"
+
+if [ ! -f "${SRC}" ] && [ "${FLAVOR}" = "dev" ]; then
+  echo "warning: no Firebase in this dev build: ${SRC} is missing." >&2
+  # One of an earlier build would still be read.
+  rm -f "${DST}"
+  exit 0
+fi
 
 if [ ! -f "${SRC}" ]; then
   echo "error: ${SRC} not found — drop the ${FLAVOR} plist into ios/config/${FLAVOR}/." >&2

@@ -50,13 +50,16 @@ what it contains.
 - `--package` (snake_case), `--name` (display name)
 - `--android-id`, `--ios-id` (reverse-DNS)
 - `--rc-prefix` (optional, e.g. `app900_`)
+- Whether the app has a backend of its own. If not, delete the backend kit
+  after the copy (README, "An app with no backend of its own")
 
 ### Plan to show
 
 ```
 COPY   $BASE → <target>  (excluding .git, .dart_tool, build, generated files,
                           android/local.properties, ios/Pods, .idea,
-                          .claude/settings.local.json)
+                          .claude/settings.local.json, node_modules and the
+                          dev server's data)
 RUN    dart run tool/rename_app.dart --package … --name … --android-id … --ios-id … [--rc-prefix …]
 RUN    git init
 RUN    flutter pub get
@@ -81,6 +84,7 @@ tar -C "$BASE" -cf - \
   --exclude=ios/Flutter/ephemeral --exclude=ios/Flutter/flutter_export_environment.sh \
   --exclude=.claude/settings.local.json --exclude=.flutter-plugins-dependencies \
   --exclude=untranslated_messages.txt \
+  --exclude=node_modules --exclude=tool/dev_server/data \
   . | tar -C "$TARGET" -xf -
 cd "$TARGET"
 dart run tool/rename_app.dart --package <pkg> --name "<Name>" \
@@ -101,10 +105,13 @@ ads kit.)
 
 - Update `CLAUDE.md` "What this repo is" for the new app.
 - Firebase: `android/app/src/{dev,prod}/google-services.json`,
-  `ios/config/{dev,prod}/GoogleService-Info.plist`.
+  `ios/config/{dev,prod}/GoogleService-Info.plist`. The dev app runs without
+  them; a prod build fails.
 - `TODO(human)` values: API base URLs, design size, privacy / store URLs,
   signing config.
 - iOS (macOS): `pod install`, Push capability + APNs key.
+- With a backend of its own: `api.openapi.yaml` with the app's endpoints, then
+  sending it to the backend developer (README, "The app and its backend").
 - Open the new folder in Claude Code — its `.claude/` and `CLAUDE.md` load
   automatically.
 
@@ -131,13 +138,17 @@ equivalents, show the diff-level plan, merge.
    `lib/app/navigation/` (keep the project's routes).
 7. **Data:** `BaseRepository`, `DioFactory`, `DioInterceptor`,
    `LocalDataSource` (merge keys), drift `AppDatabase` (keep existing tables
-   and schemaVersion — never reset migrations).
-8. **Services:** remote config, FCM, local notifications, connectivity.
-9. **Native flavors:** Android `build.gradle.kts` / `settings.gradle.kts` /
+   and schemaVersion — never reset migrations; the `contract_differences`
+   table needs a migration step of its own).
+8. **Backend kit,** when the app has a backend of its own: `api.openapi.yaml`,
+   `tool/contract/`, `tool/dev_server/`, `lib/data/contract/`,
+   `lib/domain/contract/` (README, "The app and its backend").
+9. **Services:** remote config, FCM, local notifications, connectivity.
+10. **Native flavors:** Android `build.gradle.kts` / `settings.gradle.kts` /
    `gradle.properties` / manifest / `ic_notification`; iOS xcconfigs,
    schemes, Podfile, build phases, `AppDelegate.swift`, `Info.plist`. Keep the
    project's real ids, names and signing.
-10. **Verify:** codegen, `dart analyze`, `flutter test`. Offer (don't run) a
+11. **Verify:** codegen, `dart analyze`, `flutter test`. Offer (don't run) a
     build.
 
 Existing repositories that throw keep working; migrating them to `Result` is

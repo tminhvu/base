@@ -3,11 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("com.android.application")
     id("kotlin-android")
-    // Firebase — processes the per-flavor google-services.json under
-    // android/app/src/<flavor>/ at build time. Crashlytics plugin
-    // uploads mapping/NDK symbols during release builds.
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -18,6 +13,24 @@ if (runningTasks.contains("dev")) {
     project.extra.set("target", "lib/main_dev.dart")
 } else if (runningTasks.contains("prod")) {
     project.extra.set("target", "lib/main_prod.dart")
+}
+
+// Firebase — google-services processes the per-flavor google-services.json
+// under android/app/src/<flavor>/ at build time, the Crashlytics plugin
+// uploads mapping/NDK symbols during release builds.
+//
+// A dev build without its file goes on without Firebase, so a new app runs
+// before its Firebase projects exist. Prod never does: a store build would send
+// no crash reports, and nobody would notice.
+if (runningTasks.contains("dev") && !file("src/dev/google-services.json").exists()) {
+    // Not `warn`: the Flutter tool runs Gradle so that only this level shows.
+    logger.quiet(
+        "WARNING: no Firebase in this dev build: " +
+            "android/app/src/dev/google-services.json is missing.",
+    )
+} else {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 android {

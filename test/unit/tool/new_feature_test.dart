@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
 
+import '../../../tool/contract/contract_asset.dart';
 import '../../../tool/new_feature.dart';
 
 /// [source] without its leading comment lines: the sample's files say
@@ -37,10 +40,10 @@ void main() {
         rendered['lib/features/user_profile/data/'
             'user_profile_repository_impl.dart'];
     expect(repository, contains('class UserProfileRepositoryImpl'));
-    expect(repository, contains('api.fetchUserProfileItems()'));
+    expect(repository, contains('api.fetchUserProfileItems(cursor: cursor)'));
     expect(
       rendered['lib/data/models/user_profile/user_profile_item_model.dart'],
-      contains('GET /user-profile-items'),
+      contains('GET /v1/user-profile-items'),
     );
     expect(
       rendered['test/unit/features/user_profile/user_profile_cubit_test.dart'],
@@ -80,8 +83,10 @@ abstract class BaseApi {
       expect(
         result,
         contains(
-          "  @GET('/orders-items')\n"
-          '  Future<List<OrdersItemModel>> fetchOrdersItems();\n'
+          "  @GET('/v1/orders-items')\n"
+          '  Future<OrdersItemPageModel> fetchOrdersItems({\n'
+          "    @Query('cursor') String? cursor,\n"
+          '  });\n'
           '\n'
           '  // new-feature:endpoints',
         ),
@@ -119,6 +124,57 @@ abstract class BaseApi {
         throwsFormatException,
       );
     });
+  });
+
+  group('addOperation', () {
+    final yaml = File(contractSource).existsSync()
+        ? File(contractSource).readAsStringSync()
+        : '';
+    final skip = yaml.isEmpty ? 'the app has no YAML' : null;
+
+    test('the YAML has the operation, with an example of its schema', () {
+      final asset =
+          jsonDecode(contractAssetOf(addOperation(yaml, 'zz_user_orders')))
+              as Map<String, dynamic>;
+      expect(
+        asset['operations'],
+        contains(
+          isA<Map<String, dynamic>>()
+              .having((it) => it['method'], 'method', 'GET')
+              .having((it) => it['path'], 'path', '/v1/zz-user-orders-items'),
+        ),
+      );
+
+      final document =
+          loadYaml(addOperation(yaml, 'zz_user_orders')) as YamlMap;
+      final get =
+          ((document['paths'] as YamlMap)['/v1/zz-user-orders-items']
+                  as YamlMap)['get']
+              as YamlMap;
+      expect(get['operationId'], 'listZzUserOrdersItems');
+      expect(get['summary'], "The user's zz user orders items");
+      final example = [
+        'responses',
+        '200',
+        'content',
+        'application/json',
+        'example',
+      ].fold<Object?>(get, (node, key) => (node! as YamlMap)[key]);
+      final page = (asset['schemas'] as Map)['ZzUserOrdersItemPage'] as Map;
+      expect((example! as YamlMap).keys, (page['properties'] as Map).keys);
+    }, skip: skip);
+
+    test('a second feature goes in after the first', () {
+      // Names no app has a feature of.
+      final both = addOperation(addOperation(yaml, 'zz_one'), 'zz_two');
+
+      expect(both.indexOf('/v1/zz-one-items'), greaterThan(0));
+      expect(
+        both.indexOf('/v1/zz-two-items'),
+        greaterThan(both.indexOf('/v1/zz-one-items')),
+      );
+      expect(() => contractAssetOf(both), returnsNormally);
+    }, skip: skip);
   });
 
   test('addRegistrations works on the real di.dart', () {

@@ -10,10 +10,10 @@ import 'package:base_app/data/sources/auth_token_source.dart';
 import 'package:base_app/data/sources/base_api.dart';
 import 'package:base_app/data/sources/dio_factory.dart';
 import 'package:base_app/features/sample/data/sample_repository_impl.dart';
-import 'package:base_app/features/sample/domain/sample_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/local_server.dart';
+import '../support/sample_items.dart';
 
 class _Tokens implements AuthTokenSource {
   _Tokens({this.token, this.afterRefresh});
@@ -54,9 +54,7 @@ void main() {
       final token = request.headers.value(HttpHeaders.authorizationHeader);
       seenTokens.add(token);
       return token == 'Bearer new'
-          ? respondJson(request, [
-              {'id': 1, 'name': 'First'},
-            ])
+          ? respondJson(request, sampleItemPageJson)
           : respondJson(request, {
               'message': 'Token expired',
             }, status: HttpStatus.unauthorized);
@@ -68,7 +66,7 @@ void main() {
 
     final result = await repositoryWith(tokens).fetchItems();
 
-    expect(result, const Ok([SampleItem(id: 1, name: 'First')]));
+    expect(result, Ok(sampleItemPage));
     expect(tokens.refreshes, 1);
     expect(seenTokens, ['Bearer old', 'Bearer new']);
   });
