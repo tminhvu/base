@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/enum/env_enum.dart';
+import '../core/exceptions/error_text.dart';
 import '../core/shared/utils/boot_timeline.dart';
 import '../core/shared/utils/crash_reporter.dart';
 import '../core/shared/utils/firebase_log.dart';
@@ -80,7 +81,8 @@ class AppConfig {
     //
     // To go back to normal chrome (bars always visible), swap the line below
     // for `SystemUiMode.manual, overlays: SystemUiOverlay.values` (or
-    // `edgeToEdge`) AND remove ImmersiveModeObserver from `lib/app.dart`.
+    // `edgeToEdge`) AND remove ImmersiveModeObserver and
+    // `withoutHiddenNavigationBar` from `lib/app.dart`.
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
@@ -181,7 +183,7 @@ class AppConfig {
         if (pair is! List || pair.length != 2) return;
         final stack = pair.last;
         reportZoneError(
-          pair.first as Object? ?? 'Unknown isolate error',
+          errorTextOf('${pair.first ?? 'Unknown isolate error'}'),
           stack is String ? StackTrace.fromString(stack) : StackTrace.empty,
           reason: 'isolate error listener',
         );
@@ -195,10 +197,13 @@ class AppConfig {
     FlutterError.onError = (FlutterErrorDetails details) {
       if (_firebaseReady) {
         final crashlytics = FirebaseCrashlytics.instance;
+        final reported = details.copyWith(
+          exception: reportableError(details.exception),
+        );
         if (isRecoverableError(details.exception)) {
-          crashlytics.recordFlutterError(details);
+          crashlytics.recordFlutterError(reported);
         } else {
-          crashlytics.recordFlutterFatalError(details);
+          crashlytics.recordFlutterFatalError(reported);
         }
       } else {
         FlutterError.presentError(details);
@@ -208,7 +213,7 @@ class AppConfig {
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
       if (_firebaseReady) {
         FirebaseCrashlytics.instance.recordError(
-          error,
+          reportableError(error),
           stack,
           fatal: !isRecoverableError(error),
         );

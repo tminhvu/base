@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'app/app_config.dart';
+import 'app/di/di.dart';
 import 'core/enum/env_enum.dart';
 import 'core/shared/utils/crash_reporter.dart';
+import 'data/sources/local_data_source.dart';
+import 'features/common/bloc/localization_bloc.dart';
 
 void main() {
   runZonedGuarded(
@@ -15,7 +18,8 @@ void main() {
       // config (android/app/src/prod/google-services.json + iOS plist
       // copied by the Run Script) is what routes to the prod project.
       await AppConfig.getInstance().init(Env.prod);
-      runApp(const App(flavor: Env.prod));
+      final locale = await savedLocaleOf(getIt<LocalDataSource>());
+      runApp(App(flavor: Env.prod, locale: locale));
     },
     (error, stack) {
       // Uncaught zone errors. AppConfig hooks FlutterError.onError +

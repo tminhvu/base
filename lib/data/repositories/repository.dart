@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:json_annotation/json_annotation.dart';
 
+import '../../core/exceptions/error_text.dart';
 import '../../core/exceptions/failure.dart';
 import '../../core/exceptions/result.dart';
 import '../../core/shared/utils/logger_helper.dart';
@@ -52,7 +53,7 @@ abstract class BaseRepository {
       return Err(ParseFailure(error.toString(), stackTrace: st));
     } on Object catch (error, st) {
       logger.e('[BaseRepository] unknown error', error: error, stackTrace: st);
-      return Err(UnknownFailure(error.toString(), stackTrace: st));
+      return Err(UnknownFailure(errorText(error), stackTrace: st));
     }
   }
 
@@ -93,7 +94,11 @@ abstract class BaseRepository {
           );
         }
         return UnknownFailure(
-          error.message ?? error.error?.toString() ?? 'Unknown error',
+          error.message ??
+              switch (error.error) {
+                final Object cause => errorText(cause),
+                null => 'Unknown error',
+              },
           stackTrace: st,
         );
     }
@@ -141,11 +146,12 @@ abstract class BaseRepository {
       final errorData = nested is Map<String, dynamic> ? nested : body;
       final model = _tryParseError(errorData);
       if (model == null) {
-        // The body IS a Map but doesn't match ErrorModel's shape. Surface
-        // that explicitly (with the raw body) so a screenshot makes clear
-        // this is a CLIENT-SIDE parse failure, not the server's own message.
+        // The body IS a Map but doesn't match ErrorModel's shape. Only its
+        // fields are named: what is in them can be the user's own words, and
+        // this goes to Crashlytics.
         return ParseFailure(
-          'Failed to parse error response. Raw body: $body',
+          'The error body of a $statusCode has another shape. It has: '
+          '${body.keys.join(', ')}',
           stackTrace: st,
         );
       }
@@ -183,6 +189,9 @@ abstract class BaseRepository {
 /// `ProfileModel.name: type 'Null' is not a subtype of type 'String'`.
 String describeCheckedFromJsonException(CheckedFromJsonException error) {
   final location = [error.className ?? 'unknown model', ?error.key].join('.');
-  final cause = error.innerError ?? error.message ?? 'invalid value';
+  final cause = switch (error.innerError) {
+    final inner? => errorText(inner),
+    null => error.message ?? 'invalid value',
+  };
   return '$location: $cause';
 }

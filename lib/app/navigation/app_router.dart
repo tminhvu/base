@@ -1,5 +1,6 @@
 // lib/app/navigation/app_router.dart
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../features/home/presentation/home_page.dart';
 import 'page_route_animation.dart';
@@ -56,10 +57,15 @@ class AppRouter extends RootStackRouter {
   }
 
   /// Route wrapped with a shared pure slide transition (no fade — best perf).
+  /// An iPhone gets the system's own slide, the only one that a swipe from
+  /// the edge takes back.
   AutoRoute routeWithSlidingTransition({
     required PageInfo page,
     bool initial = false,
   }) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return CupertinoRoute<dynamic>(page: page, initial: initial);
+    }
     return CustomRoute<dynamic>(
       page: page,
       initial: initial,

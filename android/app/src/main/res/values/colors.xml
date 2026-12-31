@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The splash's ground, also what is behind the app until its first
+         frame, so nothing else is seen between the two. -->
+    <!-- TODO(human): the splash's real color. -->
+    <color name="splash_background">#FFFFFF</color>
+    <!-- Behind the app once it is drawn: its own ground, `background` of
+         lib/core/theme/app_colors.dart. A test fails when the two differ. -->
+    <color name="window_background">#FFFFFF</color>
+</resources>

@@ -86,6 +86,28 @@ void main() {
     expect(adapter.requests.map(_sentToken), ['Bearer old', 'Bearer new']);
   });
 
+  test('a form is sent again too, with its file', () async {
+    final tokens = _Tokens(token: 'old', afterRefresh: 'new');
+    final adapter = FakeHttpAdapter(acceptOnlyNew);
+    final dio = dioWith(tokens, adapter);
+
+    final response = await dio.post<dynamic>(
+      '/recordings',
+      data: FormData.fromMap({
+        'title': 'Lesson 1',
+        'audio': MultipartFile.fromBytes([1, 2, 3], filename: 'one.wav'),
+      }),
+    );
+
+    expect(response.statusCode, 200);
+    final sent = [
+      for (final request in adapter.requests) request.data as FormData,
+    ];
+    expect(sent, hasLength(2));
+    expect(sent.last.fields.single.value, 'Lesson 1');
+    expect(sent.last.files.single.value.length, 3);
+  });
+
   test('requests refused together share one refresh', () async {
     final tokens = _Tokens(token: 'old', afterRefresh: 'new');
     // Holds the first answers until both requests are out, so both carry

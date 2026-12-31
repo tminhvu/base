@@ -121,6 +121,20 @@ tool/         rename_app.dart · new_feature.dart · doctor.dart ·
 - **Pre-`runApp()` code must not throw.** Everything awaited in
   `AppConfig.init` / `initializeServices()` catches its own errors — a throw
   hangs the native splash with no visible error (`adb logcat | grep "zone error"`).
+- **The start waits for no one for good**: a step of it that asks the phone goes
+  through `startStep` (`lib/app/start_step.dart`), 5 s at most. The locale is
+  read before `runApp()` (`savedLocaleOf`), so the first frame is in it.
+- **An error's own text reaches Crashlytics only through `errorText` /
+  `reportableError`** (`lib/core/exceptions/error_text.dart`): a database error
+  repeats what was being written and a decoding error what was being read, which
+  can be the user's own words.
+- **An activity built anew gets its old intent again**: `MainActivity` drops it,
+  so a notification tapped before is not opened a second time. It also takes no
+  background mode or route from the launching intent, which any app can send.
+- **The hidden navigation bar still reports its height** on Android, so the app's
+  root takes it off every page and sheet (`withoutHiddenNavigationBar`).
+- **A setting the phone did not save is a throw** (`LocalDataSource`), and a store
+  that can't be opened at launch reads as a first launch.
 - **Nothing awaited before `runApp()` waits on the network.** The Remote
   Config fetch runs in the background: getters give the last activated values
   (the defaults on a first launch) until

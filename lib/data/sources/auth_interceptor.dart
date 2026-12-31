@@ -38,6 +38,10 @@ class AuthInterceptor extends QueuedInterceptor {
 
   static String _bearer(String token) => 'Bearer $token';
 
+  /// [body] for the repeat: sending a form uses it up.
+  static Object? _sentAgain(Object? body) =>
+      body is FormData ? body.clone() : body;
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -83,6 +87,7 @@ class AuthInterceptor extends QueuedInterceptor {
       final response = await _retryDio.fetch<dynamic>(
         request.copyWith(
           headers: {...request.headers, _header: _bearer(token)},
+          data: _sentAgain(request.data),
         ),
       );
       handler.resolve(response);
@@ -90,8 +95,8 @@ class AuthInterceptor extends QueuedInterceptor {
       // The repeat failed on its own (a second 401 included): no more tries.
       handler.next(repeatError);
     } on Object catch (error, st) {
-      // The refresh threw, or the request could not be sent again (a
-      // `FormData` body is single-use). The caller gets the 401 it had.
+      // The refresh threw, or the request could not be sent again (the body
+      // is a stream). The caller gets the 401 it had.
       logger.e('[Auth] refresh or repeat failed', error: error, stackTrace: st);
       handler.next(err);
     }

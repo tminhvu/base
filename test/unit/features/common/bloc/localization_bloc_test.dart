@@ -1,8 +1,10 @@
 import 'dart:ui';
 
+import 'package:base_app/core/exceptions/failure.dart';
 import 'package:base_app/data/sources/local_data_source.dart';
 import 'package:base_app/features/common/bloc/localization_bloc.dart';
 import 'package:base_app/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keeps the values in memory.
@@ -12,6 +14,9 @@ class _FakeLocalDataSource implements LocalDataSource {
   String code;
   String subtag;
   bool onboarded = false;
+
+  /// The phone saves nothing.
+  bool isBroken = false;
 
   @override
   Future<String> getLanguageCode() async => code;
@@ -23,7 +28,12 @@ class _FakeLocalDataSource implements LocalDataSource {
   Future<bool> getOnboarded() async => onboarded;
 
   @override
-  Future<void> setLanguageCode(String code) async => this.code = code;
+  Future<void> setLanguageCode(String code) async {
+    if (isBroken) {
+      throw PlatformException(code: LocalDataSourceImpl.notSavedCode);
+    }
+    this.code = code;
+  }
 
   @override
   Future<void> setLanguageSubtag(String subtag) async => this.subtag = subtag;
@@ -76,6 +86,59 @@ void main() {
       contains(locale.languageCode),
     );
   });
+
+  for (final (phone, shown) in [
+    (const Locale('vi', 'VN'), 'vi'),
+    (const Locale('es', 'MX'), 'es'),
+    (const Locale('ja'), 'en'),
+  ]) {
+    test('first opened on a phone in $phone, it is in $shown', () async {
+      final locale = await savedLocaleOf(
+        _FakeLocalDataSource(),
+        phoneLocale: () => phone,
+      );
+
+      expect(locale.languageCode, shown);
+    });
+  }
+
+  test('the first frame is in the language the app was left in', () async {
+    final source = _FakeLocalDataSource(code: 'vi');
+    final bloc = LocalizationBloc(source, initial: await savedLocaleOf(source));
+    addTearDown(bloc.close);
+
+    expect(bloc.state.locale, const Locale('vi'));
+  });
+
+  for (final pick in const [
+    LoadLocalization(Locale('es')),
+    ChangeLocalization('es'),
+  ]) {
+    test('a language not kept goes back (${pick.runtimeType})', () async {
+      final source = _FakeLocalDataSource(code: 'vi')..isBroken = true;
+      final applied = <Locale>[];
+      final bloc = LocalizationBloc(
+        source,
+        initial: const Locale('vi'),
+        onLocaleApplied: (locale) async => applied.add(locale),
+      );
+      addTearDown(bloc.close);
+
+      bloc.add(pick);
+      await pumpEventQueue();
+
+      expect(bloc.state.locale, const Locale('vi'));
+      expect(bloc.state.saveFailure, isA<CacheFailure>());
+      expect(applied, isEmpty);
+
+      source.isBroken = false;
+      bloc.add(pick);
+      await pumpEventQueue();
+
+      expect(bloc.state, const LocalizationState(locale: Locale('es')));
+      expect(applied, [const Locale('es')]);
+    });
+  }
 
   test('LoadLocalization saves the language and tells the app', () async {
     final source = _FakeLocalDataSource();

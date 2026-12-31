@@ -11,6 +11,7 @@ import 'app/navigation/app_router.dart';
 import 'core/constants/const_globals.dart';
 import 'core/enum/env_enum.dart';
 import 'core/shared/utils/app_text_scaler.dart';
+import 'core/shared/utils/hidden_navigation_bar.dart';
 import 'core/shared/utils/immersive_mode_observer.dart';
 import 'core/theme/app_theme.dart';
 import 'data/sources/local_data_source.dart';
@@ -24,10 +25,14 @@ import 'l10n/app_localizations.dart';
 /// (`appTextScaler`), and dismisses the keyboard on outside taps. One [App] is created per flavor entrypoint
 /// (`main_dev.dart` / `main_prod.dart`), each passing its [Env].
 class App extends StatefulWidget {
-  const App({super.key, required this.flavor});
+  const App({super.key, required this.flavor, required this.locale});
 
   /// The active flavor — available for env-conditional branching.
   final Env flavor;
+
+  /// What the first frame is in ([savedLocaleOf]), so the app is never seen
+  /// in another language first.
+  final Locale locale;
 
   @override
   State<App> createState() => _AppState();
@@ -53,9 +58,10 @@ class _AppState extends State<App> {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              LocalizationBloc(getIt<LocalDataSource>())
-                ..add(const LoadSavedLocalization()),
+          create: (_) => LocalizationBloc(
+            getIt<LocalDataSource>(),
+            initial: widget.locale,
+          ),
         ),
         // EXAMPLE — provide an app-wide singleton cubit from GetIt. Use
         // `.value` so the provider never closes the singleton:
@@ -93,9 +99,12 @@ class _AppState extends State<App> {
                   ],
                 ),
                 builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: appTextScaler(MediaQuery.textScalerOf(context)),
-                  ),
+                  data: withoutHiddenNavigationBar(MediaQuery.of(context))
+                      .copyWith(
+                        textScaler: appTextScaler(
+                          MediaQuery.textScalerOf(context),
+                        ),
+                      ),
                   child: child!,
                 ),
               ),

@@ -138,7 +138,8 @@ after editing any annotated class.
 
 - Anything awaited in `AppConfig.init` / `initializeServices()` runs **before
   `runApp()`** — a throw hangs the native splash with no visible error. Every
-  non-essential service catches its own errors.
+  non-essential service catches its own errors, and one that asks the phone goes
+  through `startStep` (5 s at most).
 - Nothing awaited there may wait on the network: start the call and expose a
   future instead, as `RemoteConfigManager.initConfig` does with `fetched`.
 - Touch Firebase `.instance` only when `AppConfig.getInstance().firebaseReady`.

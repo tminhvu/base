@@ -16,13 +16,12 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/shared/utils/crash_reporter.dart';
 import '../../core/shared/utils/logger_helper.dart';
+import 'phone_time_zone.dart';
 
 /// Shows and schedules local notifications. Use the [instance]; call
 /// [initialize] once before anything else.
@@ -56,9 +55,14 @@ class LocalNotificationService {
   bool _initialized = false;
   final Random _random = Random();
 
+  /// The phone's time zone, loaded for the first notification scheduled:
+  /// the start of the app needs none of it, and nothing about it may keep
+  /// the notifications that need no zone from working.
+  Future<void>? _timeZone;
+
   bool get isInitialized => _initialized;
 
-  /// Initializes timezone data, the plugin and the default channel. Does NOT
+  /// Initializes the plugin and the default channel. Does NOT
   /// request OS permission — call [requestPermission] at a moment that gives
   /// the prompt context. Safe to call multiple times.
   ///
@@ -70,10 +74,6 @@ class LocalNotificationService {
     if (_initialized) return;
 
     try {
-      tz.initializeTimeZones();
-      final localTz = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(localTz.identifier));
-
       const androidSettings = AndroidInitializationSettings(_smallIconResource);
       // Explicit `false` — the plugin's default requests all three at
       // `initialize()` time, which would fire the OS permission dialog at
@@ -220,6 +220,7 @@ class LocalNotificationService {
     String channelDescription = defaultChannelDescription,
   }) async {
     final notificationId = id ?? generateId();
+    await (_timeZone ??= loadPhoneTimeZone());
     final tzDate = tz.TZDateTime.from(scheduledDate, tz.local);
 
     if (tzDate.isBefore(tz.TZDateTime.now(tz.local))) {

@@ -95,6 +95,35 @@ void main() {
     expect(failure, isA<ParseFailure>());
   });
 
+  test('what was in it is not told, as it can be the user’s words', () async {
+    final failure = await failureOf(
+      _badResponse(400, {
+        'message': 123,
+        'sent': {'note': 'my boss is so mean'},
+      }),
+    );
+    expect(failure.message, contains('message, sent'));
+    expect('$failure', isNot(contains('boss')));
+  });
+
+  test('neither is what a failing answer was about', () async {
+    for (final error in <Object>[
+      ArgumentError.value('my boss is so mean', 'note', 'Too long'),
+      DioException(
+        requestOptions: RequestOptions(path: '/x'),
+        error: ArgumentError.value('my boss is so mean', 'note', 'Too long'),
+      ),
+      CheckedFromJsonException(
+        {'note': 'my boss is so mean'},
+        'note',
+        'NoteModel',
+        null,
+      ),
+    ]) {
+      expect('${await failureOf(error)}', isNot(contains('boss')));
+    }
+  });
+
   test('plain string body becomes the message', () async {
     final failure = await failureOf(_badResponse(404, 'Not found'));
     expect(failure.message, 'Not found');

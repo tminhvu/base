@@ -6,8 +6,11 @@
 //
 // NOTE: SharedPreferences is for NON-sensitive data only. Tokens / PII MUST
 // go in `flutter_secure_storage` (registered in DI) instead.
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Every setter throws a [PlatformException] when the phone did not save the
+/// value, so nothing looks saved that is not.
 abstract class LocalDataSource {
   /// The user's selected language code (e.g. `en`, `es`). Empty string on
   /// first install (never chosen) — the localization layer then falls back
@@ -28,40 +31,56 @@ abstract class LocalDataSource {
 class LocalDataSourceImpl implements LocalDataSource {
   const LocalDataSourceImpl(this.prefs);
 
-  final SharedPreferences prefs;
+  /// Null when the phone's store could not be opened at launch: every value
+  /// then reads as never chosen, and every setter throws, so the app starts
+  /// as on a first launch and can say what it did not keep.
+  final SharedPreferences? prefs;
 
   static const String _keyLanguageCode = 'LANGUAGE_CODE';
   static const String _keyLanguageSubtag = 'LANGUAGE_SUBTAG';
   static const String _keyOnboarded = 'ONBOARDED';
 
+  /// The code of the [PlatformException] for a value the store did not save.
+  static const String notSavedCode = 'not_saved';
+
+  /// Waits for [write]; the store's "not written" answer becomes a throw, as
+  /// the plugin's errors are.
+  static Future<void> _saved(Future<bool>? write) async {
+    if (write != null && await write) return;
+    throw PlatformException(
+      code: notSavedCode,
+      message: 'The preferences store did not save the value',
+    );
+  }
+
   @override
   Future<void> setLanguageCode(String code) async {
-    await prefs.setString(_keyLanguageCode, code);
+    await _saved(prefs?.setString(_keyLanguageCode, code));
   }
 
   @override
   Future<String> getLanguageCode() async {
-    return prefs.getString(_keyLanguageCode) ?? '';
+    return prefs?.getString(_keyLanguageCode) ?? '';
   }
 
   @override
   Future<void> setLanguageSubtag(String subtag) async {
-    await prefs.setString(_keyLanguageSubtag, subtag);
+    await _saved(prefs?.setString(_keyLanguageSubtag, subtag));
   }
 
   @override
   Future<String> getLanguageSubtag() async {
-    return prefs.getString(_keyLanguageSubtag) ?? '';
+    return prefs?.getString(_keyLanguageSubtag) ?? '';
   }
 
   @override
   Future<void> setOnboarded(bool value) async {
-    await prefs.setBool(_keyOnboarded, value);
+    await _saved(prefs?.setBool(_keyOnboarded, value));
   }
 
   @override
   Future<bool> getOnboarded() async {
-    return prefs.getBool(_keyOnboarded) ?? false;
+    return prefs?.getBool(_keyOnboarded) ?? false;
   }
 
   // JSON-list pattern — copy this shape to cache a SMALL list of models.
@@ -74,11 +93,11 @@ class LocalDataSourceImpl implements LocalDataSource {
   //
   // Future<void> setCachedItems(List<ItemModel> items) async {
   //   final raw = jsonEncode(items.map((e) => e.toJson()).toList());
-  //   await prefs.setString(_keyCachedItems, raw);
+  //   await _saved(prefs?.setString(_keyCachedItems, raw));
   // }
   //
   // Future<List<ItemModel>> getCachedItems() async {
-  //   final raw = prefs.getString(_keyCachedItems);
+  //   final raw = prefs?.getString(_keyCachedItems);
   //   if (raw == null || raw.isEmpty) return <ItemModel>[];
   //   try {
   //     final decoded = jsonDecode(raw) as List<dynamic>;

@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 import '../shared/utils/logger_helper.dart';
+import 'error_text.dart';
 import 'failure.dart';
 
 /// Logs a [Failure] via the app [logger] and reports it to Crashlytics as a
@@ -53,7 +54,7 @@ void reportBackgroundIsolateError(
   print('[background isolate: $where] $error\n$stackTrace');
   logFailure(
     UnknownFailure(
-      'background isolate ($where): $error',
+      'background isolate ($where): ${errorText(error)}',
       stackTrace: stackTrace,
     ),
   );

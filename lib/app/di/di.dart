@@ -13,6 +13,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/connectivity/connectivity_service.dart';
 import '../../core/enum/env_enum.dart';
+import '../../core/exceptions/error_text.dart';
+import '../../core/exceptions/failure.dart';
+import '../../core/exceptions/failure_logger.dart';
 import '../../core/remote_config/remote_config_manager.dart';
 import '../../core/shared/utils/boot_timeline.dart';
 import '../../core/shared/utils/crash_reporter.dart';
@@ -30,6 +33,7 @@ import '../../features/sample/domain/sample_repository.dart';
 import '../../features/sample/presentation/cubit/sample_cubit.dart';
 import '../app_config.dart';
 import '../navigation/app_router.dart';
+import '../start_step.dart';
 
 /// Global service locator. Resolve with `getIt<T>()`.
 final getIt = GetIt.instance;
@@ -83,10 +87,12 @@ Future<void> configDependencies({
 
   // ---- Storage ----
   // SharedPreferences → small, non-sensitive key/value data.
-  final sharedPreferences = await SharedPreferences.getInstance();
-  getIt.registerSingleton<SharedPreferences>(sharedPreferences);
+  final sharedPreferences = await _openPreferences();
+  if (sharedPreferences != null) {
+    getIt.registerSingleton<SharedPreferences>(sharedPreferences);
+  }
   getIt.registerSingleton<LocalDataSource>(
-    LocalDataSourceImpl(getIt<SharedPreferences>()),
+    LocalDataSourceImpl(sharedPreferences),
   );
 
   // Secure storage → tokens, API keys, PII.
@@ -141,17 +147,38 @@ Future<void> configDependencies({
   // new-feature:registrations (tool/new_feature.dart inserts above this line)
 }
 
+/// The phone's preferences store, or null when it can't be opened: a throw
+/// here would leave the splash up for good. The app then starts as on a first
+/// launch.
+Future<SharedPreferences?> _openPreferences() async {
+  try {
+    return await SharedPreferences.getInstance();
+  } on Object catch (error, stackTrace) {
+    logFailure(
+      CacheFailure(
+        'Could not open the preferences store: ${errorText(error)}',
+        stackTrace: stackTrace,
+      ),
+    );
+    return null;
+  }
+}
+
 /// Pre-app service initialization — runs before `runApp()`, so every step
-/// must be failure-tolerant (see the RULE on [AppConfig]). [timeline] gets a
-/// mark after each step (debug builds only).
+/// must be failure-tolerant (see the RULE on [AppConfig]) and goes through
+/// [startStep], which waits for none of them for good. [timeline] gets a mark
+/// after each step (debug builds only).
 Future<void> initializeServices({BootTimeline? timeline}) async {
   // No `onTap` wired here — the OS brings the app to foreground on tap. For
   // deep links, re-call `initialize(onTap: ...)`-style wiring from the app
   // layer or read `getLaunchPayload()` on the first screen.
-  await getIt<LocalNotificationService>().initialize();
+  await startStep(
+    'notifications',
+    getIt<LocalNotificationService>().initialize(),
+  );
   timeline?.mark('notifications');
 
-  await getIt<ConnectivityService>().init();
+  await startStep('connectivity', getIt<ConnectivityService>().init());
   timeline?.mark('connectivity');
 
   if (AppConfig.getInstance().firebaseReady) {
@@ -160,10 +187,13 @@ Future<void> initializeServices({BootTimeline? timeline}) async {
     // `RemoteConfigManager.instance.fetched`.
     // The dev flavor fetches at every launch, so a tester sees a Console
     // change at once; prod keeps Firebase's 12 hours.
-    await RemoteConfigManager.instance.initConfig(
-      minimumFetchInterval: getIt<Env>() == Env.dev
-          ? Duration.zero
-          : RemoteConfigManager.productionFetchInterval,
+    await startStep(
+      'remoteConfig',
+      RemoteConfigManager.instance.initConfig(
+        minimumFetchInterval: getIt<Env>() == Env.dev
+            ? Duration.zero
+            : RemoteConfigManager.productionFetchInterval,
+      ),
     );
     timeline?.mark('remoteConfig');
 

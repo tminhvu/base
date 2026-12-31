@@ -17,6 +17,8 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../exceptions/error_text.dart';
+
 /// Whether [error] is an expected, transient condition (lost connection,
 /// timeout, some native media errors) that is reported as non-fatal rather
 /// than as a crash.
@@ -57,6 +59,9 @@ bool isRecoverableError(Object error) {
 /// `runZonedGuarded` catching an init-time throw). Returns silently if
 /// Firebase isn't ready; never re-throws.
 ///
+/// What the user wrote stays on the phone: the error goes as its
+/// [reportableError].
+///
 /// [fatal] defaults to `!isRecoverableError(error)`.
 void reportZoneError(
   Object error,
@@ -70,7 +75,7 @@ void reportZoneError(
   }
   try {
     FirebaseCrashlytics.instance.recordError(
-      error,
+      reportableError(error),
       stack,
       reason: reason,
       fatal: fatal ?? !isRecoverableError(error),
