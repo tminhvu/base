@@ -11,6 +11,7 @@ import '../../../tool/rename_app.dart' as rename_app;
 const _files = [
   'pubspec.yaml',
   'api.openapi.yaml',
+  'CHANGELOG.md',
   'lib/core/constants/const_globals.dart',
   'lib/core/remote_config/remote_config_manager.dart',
   'lib/l10n/intl_en.arb',
@@ -56,6 +57,7 @@ void main() {
 
     expect(read('pubspec.yaml'), contains('name: my_app'));
     expect(read('api.openapi.yaml'), contains('title: "My App API"'));
+    expect(read('CHANGELOG.md'), contains('**My App**'));
     expect(
       read('test/unit/core/exceptions/result_test.dart'),
       contains("import 'package:my_app/core/exceptions/result.dart';"),

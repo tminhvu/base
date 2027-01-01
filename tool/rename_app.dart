@@ -14,7 +14,7 @@
 //   - Android namespace / applicationId / MainActivity package + folder,
 //     flavor `app_name` resValues
 //   - iOS PRODUCT_BUNDLE_IDENTIFIER (xcconfigs + pbxproj) and display names
-//   - `appName`, store URL, arb `app_name`, the title of `api.openapi.yaml`
+//   - `appName`, store URL, arb `app_name`, `api.openapi.yaml` title, `CHANGELOG.md`
 //   - optional: Remote Config key prefix
 //
 // Idempotency: it rewrites the TEMPLATE values, so run it once on a fresh
@@ -78,6 +78,7 @@ void main(List<String> argv) {
   _replaceIn('api.openapi.yaml', {
     'title: $_oldName API': 'title: "${_escapeJson(name)} API"',
   });
+  _replaceIn('CHANGELOG.md', {'**$_oldName**': '**$name**'});
 
   // ---- Android ----
   _replaceIn('android/app/build.gradle.kts', {

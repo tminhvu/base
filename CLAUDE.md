@@ -245,6 +245,7 @@ Android build conventions (HCPP, AGP 9 defaults) load with files under
 - `/flutter-build` — fix analyzer / build errors (dart-build-resolver)
 - `/flutter-test` — run and repair unit tests
 - `/flutter-review` — review against this stack (flutter-reviewer)
+- `/changelog` — update `CHANGELOG.md` for a release or backfill from git history
 - `/setup-flutter-standards` — **opt-in only**, never proactive: create a new
   app from this base (copy + `tool/rename_app.dart`) or adopt an existing app
   onto it. `.claude/base-location.md` says how a command finds the base.

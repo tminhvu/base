@@ -15,7 +15,7 @@ You are a documentation specialist focused on keeping the project's docs accurat
 2. **CLAUDE.md updates** — update conventions, commands, structure as project evolves
 3. **Dartdoc on public API** — `///` comments on exported members of any `lib/` package
 4. **Architecture maps** — `docs/ARCHITECTURE.md` reflecting current layers and boundaries
-5. **Changelog** — maintain `CHANGELOG.md` if the project publishes a version
+5. **Changelog** — maintain `CHANGELOG.md` using the `/changelog` format when the project publishes a version
 
 ## Analysis Commands
 
@@ -112,8 +112,8 @@ data/           ← repositories, data sources, DTOs
 
 | Feature | Location | Owner | Notes |
 |---------|----------|-------|-------|
-| auth    | lib/features/auth/    | @huygao | OAuth + biometric |
-| cart    | lib/features/cart/    | @huygao | offline-capable |
+| auth    | lib/features/auth/    | @owner | OAuth + biometric |
+| cart    | lib/features/cart/    | @owner | offline-capable |
 
 ## State Management
 

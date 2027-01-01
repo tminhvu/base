@@ -29,6 +29,7 @@ Personal cross-project preferences go in `~/.claude/CLAUDE.md`.
 │   ├── flutter-build.md            /flutter-build  → dart-build-resolver
 │   ├── flutter-test.md             /flutter-test   → run + fix unit tests
 │   ├── flutter-review.md           /flutter-review → flutter-reviewer
+│   ├── changelog.md                /changelog      → update/backfill CHANGELOG.md
 │   ├── setup-flutter-standards.md  /setup-flutter-standards (new app / adopt, from the base)
 │   ├── setup-firebase.md           /setup-firebase (port the base's Firebase wiring)
 │   ├── setup-database-drift.md     /setup-database-drift (port the base's drift layer)
